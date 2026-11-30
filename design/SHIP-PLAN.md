@@ -175,6 +175,33 @@ The notification law (§2.6/§10.4).
 transport, not a stub (the stub-tested sync of 2026-11-26/27 is the
 named failure this gate exists to prevent).
 
+**Gate correction (2026-11-30, build-time finding, §12 applied):**
+the inherited suites probe the v4 implementation's internal surface
+— 63 references to `window.__readerSync` / `window.__readerProj`,
+the `gurbani-reader:v3-*` storage keys, and `rec_ctx_*` doc fields
+that §11 W5 deletes at this very floor. A suite that encodes a
+superseded implementation is not a gate for this build (§12: a test
+is fixed to encode the design, rewritten, or quarantined with a
+count and a reason). Disposition: the four suites are **rewritten to
+the v5 surface** — same scenarios (the seven incident replays, the
+hostile-transport conditions of STUB4: hanging sets, injected
+failures, per-account docs, net off/on), probes moved to what the
+design makes observable: the localStorage dataset, the progress
+doc's §2 field shapes (`sec_*` JSON head records + `_at` + `_by`),
+and the DOM. STUB4 itself stays — it models the wire's hostility,
+not the app. The v4-probe originals are quarantined in place
+(renamed `*_v4probe.py`, not run, count: 4 files) until the rewrite
+lands, then deleted. Promotion additionally keeps the owner's
+real-device two-device acceptance (STATE) — the suites never
+substituted for it.
+
+**Build order inside the phase:** (a) the store layer — per-account
+datasets, per-section head records, the journal, migration of the
+V5.1 `gr5-head` into the free section record; (b) the sync engine —
+auth, the progress-doc listener, reconcile (R1–R3), push rounds
+inside the §2.4 budget, server-anchored `estimatedServerNow`;
+(c) the rewritten gate; (d) green + all earlier phase regressions.
+
 **Ship:** promotion to the canonical link happens at this phase.
 
 **Attack angles, answered:**
