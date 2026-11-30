@@ -991,7 +991,6 @@
   .lib-item{display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:12px 13px;border:1px solid var(--hairline);border-radius:14px;background:var(--bg);margin-top:8px;font-family:"Noto Serif Gurmukhi",serif;font-size:16.5px;color:var(--ink);cursor:pointer}
   .lib-item:active{background:var(--accent-soft)}
   .lib-label{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 2px 2px}
-  .chip-btn{background:var(--accent-soft);color:var(--accent-strong);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer}
   #layoutSeg{display:grid;grid-template-columns:1fr 1fr;border-radius:16px}
   #layoutSeg button{padding:8px 9px}
   .w.pw{background:var(--accent-soft);border-radius:6px}
@@ -1001,6 +1000,23 @@
   #toast.on{opacity:1;transform:translate(-50%,0)}
   #updateBar{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:95;background:var(--accent-strong,#7a4d00);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14.5px;font-weight:600;box-shadow:0 6px 22px rgba(0,0,0,.28);cursor:pointer}
   .ang-unit button{pointer-events:auto}
+  .chip-btn{background:var(--accent-soft);color:var(--accent-strong);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer}
+  #stopFloat{position:fixed;top:calc(var(--topbar-h, 54px) + 10px);left:50%;transform:translateX(-50%) translateY(-8px);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;z-index:90;max-width:92vw;text-align:center}
+  #stopFloat.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto;cursor:pointer}
+  #leaseDialog{position:fixed;inset:0;background:rgba(20,14,4,.45);display:none;align-items:center;justify-content:center;z-index:95}
+  #leaseDialog.open{display:flex}
+  .lease-card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;max-width:88vw;width:340px}
+  .lease-card p{margin:0 0 4px;font-size:15.5px}
+  .lease-cancel{background:transparent}
+  .fo-band{position:fixed;left:0;right:0;z-index:30;pointer-events:none;display:none}
+  .fo-band.on{display:block}
+  #foTop{top:0;background:linear-gradient(to bottom,rgba(0,0,0,.45) calc(100% - 26px),rgba(0,0,0,0) 100%)}
+  #foBot{bottom:0;background:linear-gradient(to top,rgba(0,0,0,.72) calc(100% - 26px),rgba(0,0,0,0) 100%)}
+  #headFloat{position:fixed;top:calc(var(--topbar-h, 54px) + 10px);left:50%;transform:translateX(-50%) translateY(-8px);background:var(--ink);color:var(--bg);padding:9px 10px 9px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;z-index:90;max-width:94vw;display:flex;align-items:center;gap:10px}
+  #headFloat.on{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+  #headFloat.dim, #stopFloat.dim{filter:brightness(.72)}
+  #libBadge{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--accent-strong,#b3541e);display:none}
+  #libraryBtn{position:relative}
 </style>
 </head>
 <body>
@@ -1016,7 +1032,7 @@
     <button class="fbtn" id="searchBtn" aria-label="Search a pankti" title="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.7 16.7"/></svg></button>
     <button class="fbtn" id="fsBtn" aria-label="Full screen" title="Full screen"><svg id="fsExpand" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><svg id="fsCompress" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg></button>
     <button class="fbtn" id="appBtn" aria-label="Appearance" title="Appearance"><svg id="appIcoDay" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg id="appIcoAuto" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg><svg id="appIcoNight" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
-    <button class="fbtn" id="libraryBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu" title="Menu">
+    <button class="fbtn" id="libraryBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu" title="Menu"><span id="libBadge"></span>
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
     </button>
     <button class="fbtn rail-x" id="railLibrary" aria-label="Library" title="Library"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button>
@@ -1060,9 +1076,20 @@
       <span class="seg" id="layoutSeg"><button data-v="lines">Lines</button><button data-v="para">Paragraph</button></span></div>
     <div class="menu-row"><span class="menu-label">Follow-along</span><span class="menu-spacer"></span>
       <span class="seg" id="followSeg"><button data-v="off">Off</button><button data-v="sentence">Sentence</button><button data-v="word">Word</button></span></div>
+    <div class="menu-row"><span class="menu-label">Dim outside focus</span><span class="menu-spacer"></span>
+      <span class="seg" id="foSeg"><button data-fo="full">Full</button><button data-fo="partial">Partial</button><button data-fo="off">Off</button></span></div>
+    <p class="menu-note">Night mode: black veils dim the lines outside the focus section — below it darkest. Partial keeps only the veil below.</p>
     <div class="menu-row"><span class="menu-label">Account</span><span class="menu-spacer"></span>
       <button class="chip-btn" id="syncBtn">Sign in to sync</button></div>
     <div class="menu-note" id="syncNote">Places are saved on this device only.</div>
+    <div class="menu-row"><span class="menu-label">Screens</span><span class="menu-spacer"></span></div>
+    <div class="menu-note" id="screensLine"></div>
+    <div class="menu-row" id="screensStops"></div>
+    <div class="menu-row"><span class="menu-label">Your data</span><span class="menu-spacer"></span></div>
+    <div class="menu-note" id="ownerLine"></div>
+    <div class="menu-row" id="undoDeleteRow" style="display:none"><span class="menu-note" id="undoDeleteText"></span><span class="menu-spacer"></span><button class="chip-btn" id="undoDeleteBtn">Undo</button></div>
+    <div id="parkedList"></div>
+    <div class="menu-row"><button class="chip-btn" id="deleteCloudBtn">Delete my cloud record</button><span class="menu-spacer"></span><button class="chip-btn" id="eraseDeviceBtn">Erase this device</button></div>
   </div>
 </section>
 
@@ -1147,6 +1174,18 @@
 </div>
 
 <div id="toast" role="status"></div>
+<div id="stopFloat" role="status"></div>
+<div id="headFloat" role="status"><span id="headFloatText"></span><button class="chip-btn" id="headFloatBtn">Recenter</button></div>
+<div class="fo-band" id="foTop"></div>
+<div class="fo-band" id="foBot"></div>
+<div id="leaseDialog" role="dialog" aria-modal="true">
+  <div class="lease-card">
+    <p id="leaseMsg"></p>
+    <button class="chip-btn" id="leaseFromTheirs">Continue here from their place</button>
+    <button class="chip-btn" id="leaseFromHere">Play from here</button>
+    <button class="chip-btn lease-cancel" id="leaseCancel">Cancel</button>
+  </div>
+</div>
 
 <script src="search-matcher.js"></script>
 <script src="search-transliterate.js"></script>
@@ -1325,7 +1364,7 @@ var Store = (function(){
 
   /* ----- prefs (§1.2 PREF_SET): the slice is the truth; the gr5-*
      keys are this module's compat projections ----- */
-  var PREFKEYS = { fontsize: "gr5-fs", appearance: "gr5-appr", layout: "gr5-layout", speed: "gr5-speed", follow: "gr5-follow", autoscroll: "gr5-autoscroll" };
+  var PREFKEYS = { fontsize: "gr5-fs", appearance: "gr5-appr", layout: "gr5-layout", speed: "gr5-speed", follow: "gr5-follow", autoscroll: "gr5-autoscroll", falloff: "gr5-falloff" };
   function prefs(){ return JSON.parse(JSON.stringify(data.prefs)); }
   function prefSet(k, v){
     data.prefs[k] = v; persist("prefs");
@@ -1358,6 +1397,7 @@ var Store = (function(){
     if(p.speed == null) p.speed = loadJSON("gr5-speed", 1);
     if(p.follow == null) p.follow = loadJSON("gr5-follow", "off");
     if(p.autoscroll == null) p.autoscroll = loadJSON("gr5-autoscroll", true);
+    if(p.falloff == null) p.falloff = loadJSON("gr5-falloff", "full");
     data.meta.schemaV = 3; data.meta.migratedFrom = 1;
     persist("sections"); persist("prefs"); persist("meta");
   }
@@ -1397,7 +1437,8 @@ var Store = (function(){
     prefs: prefs, prefSet: prefSet, projectHead: projectHead, migrate: migrate, bootHead: bootHead,
     sectionOf: sectionOf, toUI: toUI, isTomb: isTomb, settle: settle, serverNow: serverNow,
     calibrated: calibrated, cid: function(){ return loadJSON("gr5-cid", ""); },
-    meta: function(){ return JSON.parse(JSON.stringify(data.meta)); }
+    meta: function(){ return JSON.parse(JSON.stringify(data.meta)); },
+    setMeta: function(k, v){ if(v == null) delete data.meta[k]; else data.meta[k] = v; persist("meta"); }
   };
 })();
 
@@ -1413,9 +1454,13 @@ var state = {
 };
 function setHeadUI(ui){ state.head = ui; Store.projectHead(ui); }
 /* every local head move goes through the store's one door (§1.2) */
+function clearCloudCut(){ if(Store.meta().cloudCutAt) Store.setMeta("cloudCutAt", null); }
 function headSetUI(kind, id, l, reason, start){
+  if(reason === "tap" || reason === "jump" || reason === "assign" || reason === "undo" || reason === "redo" || reason === "follow") clearCloudCut();
   var sec = Store.sectionOf(kind, id);
-  var rec = Store.headSet(sec, { mode: kind, item: id, idx: l, start: start != null ? start : null }, reason);
+  var opts = null;
+  if(reason === "follow" && window.Pres && Pres.myEntry && Pres.myEntry.playing && Pres.mySection === sec) opts = { leaseAt: Pres.myEntry.at };
+  var rec = Store.headSet(sec, { mode: kind, item: id, idx: l, start: start != null ? start : null }, reason, opts);
   curSection = sec;
   setHeadUI(Store.toUI(rec));
   if(reason !== "follow") Sync.userActed = true;
@@ -1431,10 +1476,7 @@ var sections = [];            // [{key, el, kind, id, spacer}]
 var chunkCache = {}, baniCache = {};
 var currentLineEl = null;
 
-function toast(msg){
-  var t = $("toast"); t.textContent = msg; t.classList.add("on");
-  clearTimeout(t._h); t._h = setTimeout(function(){ t.classList.remove("on"); }, 2400);
-}
+function toast(msg){ FloatQ.request("toast", 1, msg); }
 function fetchJSON(url){
   return fetch(url).then(function(r){ if(!r.ok) throw new Error("http " + r.status); return r.json(); });
 }
@@ -1543,6 +1585,7 @@ function landTo(kind, id, l){
   viewPos = { kind: kind, id: id };
   curSection = Store.sectionOf(kind, id);
   Store.enter(curSection);
+  presWrite();
   var hr = Store.get(curSection);
   if(hr && !Store.isTomb(hr)) setHeadUI(Store.toUI(hr));   /* HEAD_CONFIRM: entering a section confirms its head as the current place */
   resetStream();
@@ -1603,7 +1646,9 @@ $("jumpRedo").addEventListener("click", function(){
   landTo(t.mode, t.item, t.idx);
 });
 $("recenterBtn").addEventListener("click", function(){
-  var h = state.head, e = findEntry(h.kind, h.id);
+  var h = state.head;
+  if(window.MC && MC.mode === "playing" && MC.item && MC.item.kind === h.kind && MC.item.id === h.id && MC.lines && MC.lines[h.l]){ mcSeek(MC.lines[h.l].start); paintFloats(); return; }
+  var e = findEntry(h.kind, h.id);
   if(e && !e.spacer){ positionAt(h.kind, h.id, h.l); paintFloats(); }
   else if(e){ ensureSection(h.kind, h.id, "append").then(function(){ positionAt(h.kind, h.id, h.l); paintFloats(); }); }
   else landTo(h.kind, h.id, h.l);
@@ -1618,6 +1663,7 @@ function paintChrome(){
 }
 function applyFs(){ document.documentElement.style.setProperty("--reader-fs", FONT_SIZES[state.fsIdx] + "px"); }
 function applyAppr(){
+  setTimeout(paintNightFalloff, 0);
   var r = document.documentElement;
   r.classList.toggle("day", state.appr === "day");
   r.classList.toggle("night", state.appr === "night");
@@ -1637,6 +1683,7 @@ function applyLayout(){
 function openSheet(el){
   closeSheets();
   el.classList.add("open"); $("scrim").classList.add("open");
+  if(el.id === "sheet" && window.paintAccount) paintAccount();
 }
 function closeSheets(){
   document.querySelectorAll(".sheet.open").forEach(function(s){ s.classList.remove("open"); });
@@ -1709,6 +1756,7 @@ window.addEventListener("scroll", function(){
   clearTimeout(settleTimer); settleTimer = setTimeout(onSettle, 220);
 }, { passive: true });
 function onSettle(){
+  paintNightFalloff();
   /* settle work only: which section is at the focus zone (chrome label),
      and whether the head is off-screen (Recenter). One rect per live
      section plus one for the head line — no per-line scans, and scroll
@@ -2099,6 +2147,7 @@ function mcStartSource(mediaPos){
   s.onended = function(){ if(MC.src === s && MC.mode === "playing" && MC.position() >= MC.duration - 0.35) mcEnded(); };
 }
 function mcPlay(){
+  clearCloudCut();
   if(!MC.item) return;
   if(MC.mode === "loading"){ MC.wantPlay = true; return; }
   if(MC.mode === "failed" || MC.mode === "empty"){ mcLoad(state.head.kind, state.head.id, state.head.l, true); return; }
@@ -2113,6 +2162,7 @@ function mcPlay(){
   mcAfterPlay();
 }
 function mcAfterPlay(){
+  presWrite();
   mcPaint(); mcMediaSession();
   if(navigator.wakeLock){ navigator.wakeLock.request("screen").then(function(w){ MC.wake = w; }).catch(function(){}); }
   if(MC.poll) clearInterval(MC.poll);
@@ -2127,6 +2177,7 @@ function mcPause(){
   if(MC.poll){ clearInterval(MC.poll); MC.poll = null; }
   if(MC.wake){ try{ MC.wake.release(); }catch(e){} MC.wake = null; }
   mcPaint();
+  presWrite();
 }
 function mcSeek(mediaPos){
   if(!MC.item || !MC.lines.length) return;
@@ -2235,7 +2286,7 @@ function mcMediaSession(){
       artist: "Gurbani Reader",
       album: MC.item.kind === "ang" ? "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ" : "ਬਾਣੀ"
     });
-    navigator.mediaSession.setActionHandler("play", function(){ mcPlay(); });
+    navigator.mediaSession.setActionHandler("play", function(){ var it = MC.item || state.head; userPlay(function(){ mcPlay(); }, it.kind, it.id); });
     navigator.mediaSession.setActionHandler("pause", function(){ mcPause(); });
     navigator.mediaSession.setActionHandler("seekto", function(d){ if(d.seekTime != null) mcSeek(d.seekTime); });
     navigator.mediaSession.setActionHandler("previoustrack", function(){ mcStepLine(-1); });
@@ -2254,7 +2305,11 @@ function mcStepLine(dir){
 }
 
 /* ----- controls ----- */
-$("playBtn").addEventListener("click", function(){ MC.mode === "playing" ? mcPause() : mcPlay(); });
+$("playBtn").addEventListener("click", function(){
+  if(MC.mode === "playing"){ mcPause(); return; }
+  var it = MC.item || state.head;
+  userPlay(function(){ mcPlay(); }, it.kind, it.id);
+});
 $("back5").addEventListener("click", function(){ mcSeek(MC.position() - 5); });
 $("fwd5").addEventListener("click", function(){ mcSeek(MC.position() + 5); });
 $("prevSec").addEventListener("click", function(){ mcStepLine(-1); });
@@ -2295,10 +2350,10 @@ streamEl.addEventListener("dblclick", function(ev){
   MC.manualHold = false;
   if(!MC.item || MC.item.kind !== kind || MC.item.id !== id || MC.mode === "empty" || MC.mode === "failed"){
     headSetUI(kind, id, l, "tap");
-    mcLoad(kind, id, l, true);
+    userPlay(function(){ mcLoad(kind, id, l, true); }, kind, id);
     return;
   }
-  if(MC.lines[l]){ mcSeek(MC.lines[l].start); if(MC.mode !== "playing") mcPlay(); }
+  if(MC.lines[l]){ mcSeek(MC.lines[l].start); if(MC.mode !== "playing") userPlay(function(){ mcPlay(); }, kind, id); }
 });
 
 /* a landing elsewhere re-points the player at the new head, paused */
@@ -2318,7 +2373,7 @@ function extractBuildToken(text){
   return m ? m[1] : null;
 }
 var swReg = null, swWaiting = null;
-function showUpdateBar(){ var b = $("updateBar"); if(b) b.hidden = false; }
+function showUpdateBar(){ FloatQ.request("update", 2, ""); }
 function announceBuild(token){
   if(!token || token === BUILD) return;
   if(loadJSON("gr5-build-seen", "") === token) return;   /* once per build (§10.1 latch) */
@@ -2368,11 +2423,121 @@ setInterval(checkBuild, 3600000);
    with server-stamp cursors. Pushes are gated on the first settled
    pull, batched into one set(merge) per round inside the §2.2
    floors, and reconciled by the §2.1 win rule in the store. */
+
+/* ---------- the float coordinator (design §10.4) + night damping (§6) ----------
+   One owner for every transient surface. Priorities: head/stop = 3,
+   update = 2, informational toast = 1. At most one visible; a higher
+   priority preempts; the rest queue. At night (22:00-06:00 on the
+   corrected clock, or the night appearance) priority-1 notices are
+   held to the library badge and drain at the next interaction, while
+   priority-3 floats still appear — dimmed, and they persist. */
+var FloatQ = {
+  cur: null, queue: [], held: [],
+  isNight: function(){
+    if(document.documentElement.classList.contains("night")) return true;
+    var now = Store.serverNow(); if(now == null) now = Date.now();
+    var h = new Date(now).getHours();
+    return h >= 22 || h < 6;
+  },
+  elFor: function(kind){
+    if(kind === "toast") return $("toast");
+    if(kind === "head") return $("headFloat");
+    if(kind === "update") return $("updateBar");
+    return $("stopFloat");
+  },
+  showEl: function(req){
+    var el = FloatQ.elFor(req.kind);
+    if(req.kind === "update"){ el.hidden = false; return; }
+    if(req.kind === "head") $("headFloatText").textContent = req.text;
+    else el.textContent = req.text;
+    el.classList.toggle("dim", FloatQ.isNight() && req.pri >= 3);
+    el.classList.add("on");
+  },
+  hideEl: function(req){
+    var el = FloatQ.elFor(req.kind);
+    if(req.kind === "update") el.hidden = true; else el.classList.remove("on");
+  },
+  request: function(kind, pri, text, opts){
+    var req = { kind: kind, pri: pri, text: text || "", sticky: !!(opts && opts.sticky) };
+    if(pri === 1 && FloatQ.isNight()){ FloatQ.held.push(req); paintLibBadge(); return; }
+    if(FloatQ.cur){
+      if(pri <= FloatQ.cur.pri){ FloatQ.queue.push(req); return; }
+      FloatQ.queue.unshift(FloatQ.cur); FloatQ.hideCur();
+    }
+    FloatQ.display(req);
+  },
+  display: function(req){
+    FloatQ.cur = req;
+    FloatQ.showEl(req);
+    if(!req.sticky && !(FloatQ.isNight() && req.pri >= 3)){
+      var ms = req.kind === "toast" ? 3500 : 10000;
+      req._h = setTimeout(function(){ if(FloatQ.cur === req) FloatQ.dismiss(); }, ms);
+    }
+  },
+  hideCur: function(){ if(FloatQ.cur){ clearTimeout(FloatQ.cur._h); FloatQ.hideEl(FloatQ.cur); FloatQ.cur = null; } },
+  dismiss: function(){
+    FloatQ.hideCur();
+    if(FloatQ.queue.length){
+      FloatQ.queue.sort(function(a, b){ return b.pri - a.pri; });
+      FloatQ.display(FloatQ.queue.shift());
+    }
+  },
+  drainHeld: function(){
+    if(!FloatQ.held.length) return;
+    var h = FloatQ.held; FloatQ.held = []; paintLibBadge();
+    h.forEach(function(r){ FloatQ.queue.push(r); });
+    if(!FloatQ.cur && FloatQ.queue.length){ FloatQ.queue.sort(function(a, b){ return b.pri - a.pri; }); FloatQ.display(FloatQ.queue.shift()); }
+  },
+  state: function(){ return { cur: FloatQ.cur ? FloatQ.cur.kind : null, queue: FloatQ.queue.map(function(q){ return q.kind; }), held: FloatQ.held.length }; }
+};
+window.__floatQ = FloatQ;
+function paintLibBadge(){ var b = $("libBadge"); if(b) b.style.display = FloatQ.held.length ? "block" : "none"; }
+document.addEventListener("pointerdown", function(){ FloatQ.drainHeld(); }, true);
+$("headFloatBtn").addEventListener("click", function(ev){ ev.stopPropagation(); FloatQ.dismiss(); $("recenterBtn").click(); });
+$("headFloat").addEventListener("click", function(){ FloatQ.dismiss(); });
+function notifyRemotePlace(sec, R){
+  var name = (window.Pres && Pres.entries[R.dev] && Pres.entries[R.dev].name) || "your other device";
+  var place = nameOf(R.mode, R.item) + ", line " + (R.idx + 1);
+  if(sec === curSection){
+    var lead = FloatQ.isNight() ? ("Your place was updated from " + name + " — nothing is lost. ") : ("Place updated from " + name + " — ");
+    FloatQ.request("head", 3, lead + place);
+  } else {
+    FloatQ.request("toast", 1, "Place updated from " + name + " — " + place);
+  }
+}
+/* ---------- night focus falloff (restored from the pre-redesign build) ----------
+   Black veils bracketing the focus (head) section at night: full =
+   above + below, partial = below only, off = none. Default full. */
+function paintNightFalloff(){
+  var top = $("foTop"), bot = $("foBot");
+  if(!top || !bot) return;
+  var mode = Store.prefs().falloff || "full";
+  var night = document.documentElement.classList.contains("night");
+  var showTop = night && mode === "full", showBot = night && mode !== "off";
+  if(!showTop && !showBot){ top.classList.remove("on"); bot.classList.remove("on"); return; }
+  var fe = findEntry(state.head.kind, state.head.id);
+  var sec = fe && !fe.spacer ? fe.el : null;
+  if(!sec){ top.classList.remove("on"); bot.classList.remove("on"); return; }
+  var r = sec.getBoundingClientRect();
+  if(showTop){ top.classList.add("on"); top.style.height = Math.max(0, Math.round(r.top)) + "px"; } else top.classList.remove("on");
+  if(showBot){ bot.classList.add("on"); bot.style.height = Math.max(0, Math.round(window.innerHeight - r.bottom)) + "px"; } else bot.classList.remove("on");
+}
+function paintFoSeg(){
+  var seg = $("foSeg"); if(!seg) return;
+  var mode = Store.prefs().falloff || "full";
+  seg.querySelectorAll("button").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-fo") === mode); });
+}
+if($("foSeg")) $("foSeg").addEventListener("click", function(ev){
+  var b = ev.target.closest ? ev.target.closest("button") : null; if(!b) return;
+  Store.prefSet("falloff", b.getAttribute("data-fo"));
+  paintFoSeg(); paintNightFalloff();
+});
+
 var CFG = { apiKey: "AIzaSyADH6-AzMWjDLPzoxu7WZy1-vvYNsHXtxk", authDomain: "nitnem-tracker.firebaseapp.com", projectId: "nitnem-tracker", storageBucket: "nitnem-tracker.firebasestorage.app", messagingSenderId: "712584913445", appId: "1:712584913445:web:a7f0fd0d2082fc6e7755cc" };
 var Sync = {
   user: null, db: null, ref: null, unsub: null, gen: 0, swapped: false,
   settled: false, inFlight: false, lastRoundAt: 0, backoffMs: 20000, pushTimer: null,
-  sentCanon: {}, catCanon: "", userActed: false, bootLanded: false, roSections: {},
+  sentCanon: {}, catCanon: "", userActed: false, bootLanded: false, roSections: {}, leaseMax: {}, suspShown: false,
   owner: loadJSON("gr5-owner", "guest")
 };
 function fieldOf(sec){ return "sec_" + sec.replace(":", "_"); }
@@ -2423,6 +2588,7 @@ function syncRound(){
   var dirty = syncDirty();
   var cat = Store.catalogue();
   var catDirty = stableStr(cat) !== Sync.catCanon && (cat.list.length || Object.keys(cat.deleted || {}).length || cat.actTs);
+  if(Store.meta().cloudCutAt) { syncNote(); return; }   /* the cloud cut: nothing republishes over a deliberate absence */
   if(!Object.keys(dirty).length && !catDirty) { syncNote(); return; }
   Sync.inFlight = true; Sync.lastRoundAt = Date.now();
   var FV = firebase.firestore.FieldValue;
@@ -2441,13 +2607,20 @@ function syncRound(){
   var gen = Sync.gen;
   Sync.ref.set(payload, { merge: true }).then(function(){
     if(gen !== Sync.gen) return;
-    Sync.inFlight = false; Sync.backoffMs = 20000;
+    Sync.inFlight = false; Sync.backoffMs = 20000; Sync.suspShown = false;
     for(var s2 in dirty) Sync.sentCanon[s2] = dirty[s2];
     if(catDirty) Sync.catCanon = stableStr(cat);
     syncNote();
-  }).catch(function(){
+  }).catch(function(err){
     if(gen !== Sync.gen) return;
     Sync.inFlight = false;
+    /* §2.6/§6: a first permission/quota suspension is a safety float,
+       even at night; repeats stay a menu note */
+    var code = err && err.code;
+    if((code === "permission-denied" || code === "resource-exhausted") && !Sync.suspShown){
+      Sync.suspShown = true;
+      FloatQ.request("safety", 3, code === "resource-exhausted" ? "Sync paused — today's free limit is reached. Everything is saved on this device." : "Sync paused — it was refused. Everything is saved on this device.");
+    }
     var wait = Sync.backoffMs; Sync.backoffMs = Math.min(300000, Sync.backoffMs * 2);
     setTimeout(function(){ syncPushSoon("sched"); }, wait);
     syncNote();
@@ -2477,8 +2650,14 @@ function syncReconcile(d){
     if(R.v > 3){ Sync.roSections[s2] = true; continue; }
     var L = Store.get(s2);
     if(Store.wins(R, L, s2)){
+      /* §2.7 rule 2: stream applies are silent and self-classifying —
+         a follow record under a live lease (fresh leaseAt, none fresher
+         applied since) requests no notification at all */
+      var isStream = R.reason === "follow" && R.leaseAt && (Store.serverNow() - R.leaseAt <= 150000) && R.leaseAt >= (Sync.leaseMax[s2] || 0);
+      if(R.leaseAt) Sync.leaseMax[s2] = Math.max(Sync.leaseMax[s2] || 0, R.leaseAt);
       Store.applyRemote(s2, R);
       if(s2 === curSection){ setHeadUI(Store.toUI(R)); changedCurrent = true; }
+      if(Sync._wasSettled && !isStream && R.dev !== Store.cid()) (Sync.notes = Sync.notes || []).push({ sec: s2, R: R });
     }
     Sync.sentCanon[s2] = R;
   }
@@ -2487,6 +2666,17 @@ function syncReconcile(d){
       var cat = JSON.parse(d.rec_paaths), local = Store.catalogue();
       if(cat && (cat.actTs || 0) >= (local.actTs || 0)){
         var merged = { list: cat.list || [], current: cat.current || null, deleted: Object.assign({}, local.deleted || {}, cat.deleted || {}), undoArchive: local.undoArchive || null, actTs: cat.actTs || 0, dev: cat.dev || "" };
+        /* eviction (a): a re-creation of the archived id or name spends the archive */
+        if(merged.undoArchive && merged.list.some(function(en){ return en.id === merged.undoArchive.id || en.name === merged.undoArchive.name; })) merged.undoArchive = null;
+        /* the remote-delete archive: a fresh tombstone for something this
+           device holds leaves the same-session way back (row 96) */
+        for(var did in (cat.deleted || {})){
+          if(!(local.deleted || {})[did]){
+            var lentry = (local.list || []).filter(function(en){ return en.id === did; })[0] || null;
+            var lhead = Store.get("paath:" + did);
+            if(lentry || (lhead && !Store.isTomb(lhead))) merged.undoArchive = { id: did, name: lentry ? lentry.name : null, entry: lentry, head: lhead && !Store.isTomb(lhead) ? { mode: lhead.mode, item: lhead.item, idx: lhead.idx } : null };
+          }
+        }
         Store.setCatalogue(merged);
         Sync.catCanon = stableStr(merged);
       }
@@ -2516,8 +2706,12 @@ function syncSnap(snap){
     if(ms > ev) ev = ms;
   }
   if(ev) Store.settle(ev);
+  Sync._wasSettled = Sync.settled;
   Sync.settled = true;
+  Sync.notes = [];
   syncReconcile(d);
+  (Sync.notes || []).forEach(function(n){ notifyRemotePlace(n.sec, n.R); });
+  Sync.notes = [];
   syncPushSoon("sched");
   syncNote();
 }
@@ -2544,6 +2738,7 @@ function syncSwap(u){
     landTo(bh.ui.kind, bh.ui.id, bh.ui.l);
   }
   Sync.user = u || null; Sync.swapped = true;
+  if(u) presSubscribe(); else presUnsubscribe();
   if(u && Sync.db){
     Sync.ref = Sync.db.collection("progress").doc(u.uid);
     Sync.unsub = Sync.ref.onSnapshot(function(s){ if(gen === Sync.gen) syncSnap(s); }, function(){ syncNote(); });
@@ -2579,6 +2774,322 @@ document.addEventListener("visibilitychange", function(){ if(document.visibility
 window.addEventListener("pagehide", function(){ syncPushSoon("flush"); });
 setInterval(function(){ if(window.MC && MC.mode === "playing") syncPushSoon("sched"); }, 10000);
 syncInit();
+
+
+/* ---------- Presence + the playback lease (design §2.3, §2.7) ----------
+   One document per device at presence/{uid}/devices/{cid}, whole-entry
+   writes, server-anchored stamps, exp = at + 24h for the TTL reaper.
+   The lease is the entry: playing + at inside 150 s. Takeover is the
+   reader's choice (rule 4); dual play self-resolves (rule 6). */
+var Pres = {
+  entries: {},            // cid -> entry, foreign devices only
+  myEntry: null,          // my last written/snapshotted entry
+  myPlayAt: 0, mySection: null,
+  pendingStop: null,      // a stop leaf seen on my doc, not yet consumed
+  consumedStopAt: 0,
+  lastWriteAt: 0, lastWriteKey: "",
+  unsub: null, unsubLegacy: null, gen: 0,
+  choiceFor: null,        // section with a rule-4 choice open
+  addressedStops: {}      // cid -> stop.at I wrote (rule 6 never engages against them)
+};
+function deviceName(){
+  var ua = navigator.userAgent || "";
+  if(/Android/.test(ua)) return "Android phone";
+  if(/iPhone/.test(ua)) return "iPhone";
+  if(/iPad/.test(ua)) return "iPad";
+  if(/Macintosh|Mac OS/.test(ua)) return "Mac";
+  if(/Windows/.test(ua)) return "Windows PC";
+  if(/Linux/.test(ua)) return "Linux PC";
+  return "this device";
+}
+function presSection(){
+  if(window.MC && MC.item) return Store.sectionOf(MC.item.kind, MC.item.id);
+  return curSection;
+}
+function presWrite(){
+  if(Store.meta().cloudCutAt) return;   /* the cloud cut: no presence either (§5.3 step 6) */
+  if(!Sync.user || !Sync.db || !Store.calibrated()) return;   /* uncalibrated writes no presence (§2.3) */
+  var now = Store.serverNow(); if(now == null) return;
+  var playing = !!(window.MC && MC.mode === "playing");
+  var sec = presSection();
+  if(playing && (Pres.mySection !== sec || !Pres.myPlayAt)) Pres.myPlayAt = now;
+  if(!playing) Pres.myPlayAt = 0;
+  Pres.mySection = sec;
+  var it = (window.MC && MC.item) ? MC.item : state.head;
+  var idx = playing && window.MC ? MC.curLine : (Store.get(sec) ? Store.get(sec).idx : 0);
+  var e = { playing: playing, section: sec, item: it.id, idx: idx, name: deviceName(),
+            at: now, playAt: playing ? Pres.myPlayAt : 0, build: BUILD, exp: now + 86400000 };
+  if(playing && window.MC && MC.lines && MC.lines[MC.curLine]){
+    var ln = MC.lines[MC.curLine];
+    if(ln.start != null) e.pos = { lineStart: Math.round(now - ((MC.position() - ln.start) / MC.rate) * 1000), rate: MC.rate };
+  }
+  if(Pres.pendingStop) e.stop = Pres.pendingStop;   /* stop-preserving writes (§2.3 F2) */
+  var k = stableStr(e);
+  Pres.myEntry = e;
+  var ref = Sync.db.collection("presence").doc(Sync.user.uid).collection("devices").doc(Store.cid());
+  ref.set(e).then(function(){ Pres.lastWriteAt = Date.now(); Pres.lastWriteKey = k; }).catch(function(){});
+}
+function presTick(){
+  if(!Sync.user || document.visibilityState === "hidden") return;
+  var playing = !!(window.MC && MC.mode === "playing");
+  var since = Date.now() - Pres.lastWriteAt;
+  if(playing && since >= 60000) presWrite();
+  else if(!playing && since >= 300000) presWrite();
+}
+setInterval(presTick, 15000);
+function presPrune(){
+  var now = Store.serverNow(); if(now == null) return {};
+  var out = {};
+  for(var cid in Pres.entries){
+    var e = Pres.entries[cid];
+    if(!e || typeof e.at !== "number") continue;
+    if(now - e.at > 150000) continue;
+    if(e.exp && now > e.exp) continue;
+    out[cid] = e;
+  }
+  return out;
+}
+function leaseHolder(section){
+  var live = presPrune(), now = Store.serverNow();
+  for(var cid in live){
+    var e = live[cid];
+    if(e.playing && e.section === section && now - e.at <= 150000) return { cid: cid, entry: e };
+  }
+  return null;
+}
+function presStopWrite(holderCid){
+  if(!Sync.user || !Sync.db) return;
+  var now = Store.serverNow(); if(now == null) return;
+  var stop = { by: Store.cid(), name: deviceName(), at: now };
+  Pres.addressedStops[holderCid] = now;
+  Sync.db.collection("presence").doc(Sync.user.uid).collection("devices").doc(holderCid)
+    .set({ stop: stop, exp: now + 86400000 }, { merge: true }).catch(function(){});
+}
+function showStopFloat(msg){ FloatQ.request("stop", 3, msg); }
+$("stopFloat").addEventListener("click", function(){ FloatQ.dismiss(); });
+function presConsumeStop(){
+  var st = Pres.pendingStop;
+  if(!st || st.at <= Pres.consumedStopAt) return;
+  Pres.consumedStopAt = st.at;
+  Pres.pendingStop = null;
+  if(window.MC && MC.mode === "playing") mcPause();
+  showStopFloat("Paused by " + (st.name || "another device"));
+  presWrite();   /* the first write after obeying omits the stop — the acknowledgement */
+}
+function presSelfStopCheck(){
+  if(!window.MC || MC.mode !== "playing") return;
+  var sec = presSection();
+  if(Pres.choiceFor === sec) return;
+  var holder = leaseHolder(sec);
+  if(!holder) return;
+  if(Pres.addressedStops[holder.cid]) return;
+  var mine = { playAt: Pres.myPlayAt || 0, cid: Store.cid() };
+  var theirs = { playAt: holder.entry.playAt || 0, cid: holder.cid };
+  var iAmOlder = mine.playAt < theirs.playAt || (mine.playAt === theirs.playAt && mine.cid < theirs.cid);
+  if(!iAmOlder) return;
+  mcPause();
+  presWrite();
+  showStopFloat("Playing on " + (holder.entry.name || "another device") + " now");
+}
+function presOnSnapshot(entries, myDoc){
+  if(Pres._reacting){ Pres._again = [entries, myDoc]; return; }
+  Pres._reacting = true;
+  try{
+    Pres.entries = entries || {};
+    if(myDoc && myDoc.stop) Pres.pendingStop = myDoc.stop;
+    presConsumeStop();
+    presSelfStopCheck();
+    presPaint();
+  } finally { Pres._reacting = false; }
+  if(Pres._again){ var a = Pres._again; Pres._again = null; presOnSnapshot(a[0], a[1]); }
+}
+function presSubscribe(){
+  if(!Sync.user || !Sync.db) return;
+  presUnsubscribe();
+  var gen = ++Pres.gen;
+  var coll = Sync.db.collection("presence").doc(Sync.user.uid).collection("devices");
+  Pres.unsub = coll.onSnapshot(function(snap){
+    if(gen !== Pres.gen) return;
+    var entries = {}, myDoc = null;
+    snap.forEach(function(d){
+      if(d.id === Store.cid()) myDoc = d.data();
+      else entries[d.id] = d.data();
+    });
+    /* F9 transition: legacy single-doc entries ride along for one release */
+    for(var cid in Pres.legacyEntries){ if(!(cid in entries) && cid !== Store.cid()) entries[cid] = Pres.legacyEntries[cid]; }
+    presOnSnapshot(entries, myDoc);
+  }, function(){});
+  var legacyRef = Sync.db.collection("presence").doc(Sync.user.uid);
+  if(legacyRef.onSnapshot){
+    Pres.unsubLegacy = legacyRef.onSnapshot(function(s){
+      if(gen !== Pres.gen || !s || !s.exists) return;
+      var d = s.data() || {};
+      var map = d.devices || d;   /* the v4 shape: a map of cid -> entry, possibly under .devices */
+      var out = {};
+      for(var cid in map){ if(map[cid] && typeof map[cid] === "object" && typeof map[cid].at === "number") out[cid] = map[cid]; }
+      Pres.legacyEntries = out;
+    }, function(){});
+  }
+  presWrite();
+}
+Pres.legacyEntries = {};
+function presUnsubscribe(){
+  Pres.gen++;
+  if(Pres.unsub){ try { Pres.unsub(); } catch(e){} Pres.unsub = null; }
+  if(Pres.unsubLegacy){ try { Pres.unsubLegacy(); } catch(e){} Pres.unsubLegacy = null; }
+  Pres.entries = {}; Pres.pendingStop = null;
+}
+/* ----- the rule-4 choice ----- */
+var leasePending = null;
+function userPlay(pending, kind, id){
+  var sec = Store.sectionOf(kind, id);
+  var holder = Sync.user ? leaseHolder(sec) : null;
+  if(!holder){ pending(); return; }
+  leasePending = { fn: pending, holder: holder, kind: kind, id: id, sec: sec };
+  Pres.choiceFor = sec;
+  $("leaseMsg").textContent = nameOf(kind, id) + " is playing on " + (holder.entry.name || "another device");
+  $("leaseDialog").classList.add("open");
+}
+function closeLeaseDialog(){ $("leaseDialog").classList.remove("open"); Pres.choiceFor = null; leasePending = null; }
+$("leaseCancel").addEventListener("click", closeLeaseDialog);
+$("leaseFromHere").addEventListener("click", function(){
+  var p = leasePending; if(!p) return;
+  presStopWrite(p.holder.cid);
+  closeLeaseDialog();
+  p.fn();
+  presWrite();
+});
+$("leaseFromTheirs").addEventListener("click", function(){
+  var p = leasePending; if(!p) return;
+  var line = p.holder.entry.idx || 0;
+  var pos = p.holder.entry.pos;
+  if(pos && window.MC && MC.item && MC.item.kind === p.kind && MC.item.id === p.id && MC.lines && MC.lines[line] && MC.lines[line].start != null){
+    var now2 = Store.serverNow();
+    var target = MC.lines[line].start + ((now2 - pos.lineStart) / 1000) * (pos.rate || 1);
+    for(var i = line; i < MC.lines.length; i++){ if(MC.lines[i].start != null && MC.lines[i].start <= target) line = i; }
+  }
+  presStopWrite(p.holder.cid);
+  closeLeaseDialog();
+  goTo(p.kind, p.id, line);
+  mcLoad(p.kind, p.id, line, true);
+  presWrite();
+});
+/* ----- the Library screens view ----- */
+function presPaint(){
+  var el = $("screensLine"), box = $("screensStops");
+  if(!el || !box) return;
+  var live = presPrune(), now = Store.serverNow();
+  var cids = Object.keys(live);
+  box.innerHTML = "";
+  if(!Sync.user){ el.textContent = ""; return; }
+  if(!cids.length){ el.textContent = "No other screens are on."; return; }
+  var parts = [];
+  cids.forEach(function(cid){
+    var e = live[cid];
+    var playingNow = e.playing && now - e.at <= 60000;
+    var what = e.section === "free" ? ("Ang " + e.item) : (baniById(e.item) ? baniById(e.item).name : String(e.item));
+    parts.push((e.name || "A screen") + (playingNow ? " · playing " + what : ""));
+    if(e.playing){
+      var b = document.createElement("button");
+      b.className = "chip-btn"; b.textContent = "Stop " + (e.name || "screen");
+      b.addEventListener("click", function(){ presStopWrite(cid); toast("Stop sent"); });
+      box.appendChild(b);
+    }
+  });
+  el.textContent = cids.length + (cids.length === 1 ? " other screen: " : " other screens: ") + parts.join(" · ");
+}
+
+/* boot eviction: the undo archive is a same-session affordance (§1.2) */
+try { var _bc = Store.catalogue(); if(_bc.undoArchive){ _bc.undoArchive = null; Store.setCatalogue(_bc); } } catch(e){}
+
+/* ---------- Your data: erase, cloud record, undelete (design §5.3 step 6, §1.2) ---------- */
+function paintAccount(){
+  var owner = localStorage.getItem("gr5-owner") || "guest";
+  var ol = $("ownerLine");
+  if(ol) ol.textContent = Sync.user ? ("On screen: the places of " + (Sync.user.email || "your account")) : "On screen: this device's own places (not signed in)";
+  var dc = $("deleteCloudBtn"); if(dc) dc.style.display = Sync.user ? "" : "none";
+  var pl = $("parkedList");
+  if(pl){
+    pl.innerHTML = "";
+    var owners = [];
+    for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(k && k.indexOf("gr5park/") === 0) owners.push(k.slice(8)); }
+    owners.sort().forEach(function(o){
+      if(o === owner) return;
+      var row = document.createElement("div"); row.className = "menu-row";
+      var lab = document.createElement("span"); lab.className = "menu-note"; lab.textContent = "Saved places parked for " + o;
+      var sp = document.createElement("span"); sp.className = "menu-spacer";
+      var b = document.createElement("button"); b.className = "chip-btn"; b.textContent = "Erase";
+      b.addEventListener("click", function(){
+        if(!confirm("Erase the parked places for " + o + "? The places on screen are not touched.")) return;
+        localStorage.removeItem("gr5park/" + o);
+        paintAccount();
+        toast("Parked places erased");
+      });
+      row.appendChild(lab); row.appendChild(sp); row.appendChild(b);
+      pl.appendChild(row);
+    });
+  }
+  var ar = Store.catalogue().undoArchive;
+  var row2 = $("undoDeleteRow");
+  if(row2){ row2.style.display = ar ? "" : "none"; if(ar) $("undoDeleteText").textContent = "Deleted '" + (ar.name || "Paath") + "' —"; }
+}
+$("undoDeleteBtn").addEventListener("click", function(){
+  var cat = Store.catalogue(), ar = cat.undoArchive;
+  if(!ar) return;
+  var newId = "p" + Date.now().toString(36);
+  var list = (cat.list || []).slice();
+  list.push({ id: newId, name: ar.name || "Paath" });
+  cat.list = list; cat.undoArchive = null;
+  cat.actTs = (Store.serverNow() || Date.now()); cat.dev = Store.cid();
+  Store.setCatalogue(cat);
+  if(ar.head) Store.headSet("paath:" + newId, { mode: "paath", item: newId, idx: ar.head.idx, start: null }, "jump");
+  syncPushSoon("flush");
+  paintAccount();
+  toast("Restored '" + (ar.name || "Paath") + "'");
+});
+$("eraseDeviceBtn").addEventListener("click", function(){
+  if(!confirm("Erase this device's saved reading? This device's places and every parked dataset are removed, and you are signed out.")) return;
+  if(window.MC && MC.mode === "playing") mcPause();
+  presUnsubscribe();
+  var keys = [];
+  for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(k && (k.indexOf("gr5ds/") === 0 || k.indexOf("gr5park/") === 0)) keys.push(k); }
+  keys.forEach(function(k){ localStorage.removeItem(k); });
+  localStorage.removeItem("gr5-owner");
+  var finish = function(ok){
+    if(!ok){ toast("Erase incomplete — sign-out couldn't be confirmed; your cloud places will return on next open"); return; }
+    var ak = [];
+    for(var i = 0; i < localStorage.length; i++){ var k2 = localStorage.key(i); if(k2 && k2.indexOf("firebase:authUser:") === 0) ak.push(k2); }
+    ak.forEach(function(k){ localStorage.removeItem(k); });
+    toast("This device's saved reading is erased");
+    setTimeout(function(){ location.reload(); }, 700);
+  };
+  if(Sync.user){
+    /* sign-out is confirmed by the engine's own state: Sync.user clears
+       only when the auth listener has actually signed this device out */
+    try { var p = firebase.auth().signOut(); if(p && p.catch) p.catch(function(){}); } catch(e){}
+    var waited = 0;
+    var iv = setInterval(function(){
+      waited += 100;
+      if(!Sync.user){ clearInterval(iv); finish(true); }
+      else if(waited >= 1500){ clearInterval(iv); finish(false); }
+    }, 100);
+  } else finish(true);
+});
+$("deleteCloudBtn").addEventListener("click", function(){
+  if(!Sync.user || !Sync.db) return;
+  if(!confirm("Delete your cloud record? Your places are removed from the cloud for this account. This device keeps its own places until you erase them.")) return;
+  var uid = Sync.user.uid, db = Sync.db;
+  var jobs = [db.collection("progress").doc(uid).delete()];
+  jobs.push(db.collection("presence").doc(uid).collection("devices").get().then(function(snap){
+    var ds = []; snap.forEach(function(d){ ds.push(d.ref.delete()); }); return Promise.all(ds);
+  }).catch(function(){}));
+  Promise.all(jobs).then(function(){
+    Store.setMeta("cloudCutAt", Date.now());
+    Sync.dirty = {};
+    presPaint();
+    toast("Cloud record deleted");
+  }).catch(function(){ toast("Couldn't delete the cloud record — try again"); });
+});
 
 /* ---------- boot ---------- */
 applyFs(); applyAppr(); applyLayout();
