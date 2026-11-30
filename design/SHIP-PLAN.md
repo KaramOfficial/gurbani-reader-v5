@@ -1,145 +1,271 @@
 # SHIP PLAN — the Reader, rebuilt from the ground up in small phases
 
 Owner direction, 2026-11-30: *"Start simple. Build from the ground up in
-small phases."* The design of record is `DESIGN-FINAL.md` (complete,
-cold-audited, presence decided as A6). This plan is construction order
-only — it changes no design. Each phase names the design sections it
-implements, proves them at its gate, and ships before the next begins.
-A phase that would contradict the design stops and amends the design
-first.
+small phases"* — expanded in detail at the owner's ask the same morning:
+*"attacked from every angle, simple to its core."*
 
-**Build name:** V5.1 is the first shipped phase. Each phase bumps the
-minor: V5.1, V5.2, … under the design's build-identity mechanism (§10.1).
+## The core (everything else in this plan serves these five lines)
 
-**Ship targets:** a phase ships first to the v5 link
-(`karamofficial.github.io/gurbani-reader-v5/`) for the owner's phone.
-Promotion to the canonical link (`karamofficial.github.io/gurbani-reader/`)
-happens at Phase 4, when the build is a strict improvement over the
-rolled-back build it replaces, and at every phase after.
+1. **One file, one place.** The Reader is a single `index.html`. The
+   only persisted reading place is the **head** — one line, in one
+   section. Scroll position is never a place.
+2. **The platform scrolls; the app doesn't.** No per-frame work on a
+   manual scroll, ever. Derived state changes on settle or on a
+   landing, nowhere else.
+3. **Landings are the only head moves.** A jump, a deep link, a search
+   hit, an undo/redo, a sync arrival — each is a named landing with
+   the same shape: set head, persist, position the line in the focus
+   zone (topbar + 84px, owner-set 2026-11-30).
+4. **Phases land in construction order.** Each phase builds on a
+   branch, proves its own rows at its gate, and merges only at
+   gate-green. The design (`DESIGN-FINAL.md`) governs; a phase that
+   would contradict it amends the design first.
+5. **The live link never regresses.** A phase merges only when the
+   build on the v5 link is at least what the owner already has there
+   (today: reader + Pankti-project search + 9 Banis). Promotion to
+   the canonical link happens at V5.5 and after.
 
-**Gate, every phase:** GitHub Actions on the phase's own rows — the
-suites in `tests/` that carry them, run on a clean runner. No false
-positives (owner's words): green only for what actually ran and passed.
-After shipping, the parent live-verifies the served bytes.
+**Build name:** V5.1 is the first phase; each phase bumps the minor
+(V5.1, V5.2, …) under the design's build-identity mechanism (§10.1).
+
+**Gate, every phase:** the phase's own test rows, run and passed —
+green only for what actually ran (owner: *"I don't want false
+positives anymore"*). CI (GitHub Actions) is the standing gate; the
+workflow file is written and lands the moment the repo token gains
+`workflow` scope — until then the identical suites run locally and
+their output is quoted in the phase's commit. After every ship, the
+served bytes are live-verified (md5 against the shipped file).
 
 ---
 
-## Phase 1 — V5.1: The reading surface (shell, stream, scroll)
+## Status board (2026-11-30, ~07:05 EST)
 
-Owner scope, 2026-11-30: *"Just reader and search with the UI and
-theme"* — delivered as the first three phases (V5.1–V5.3), each one
-small. This phase is the surface only: no audio, no search yet.
+- **Live on the v5 link (interim build, main):** reader + the Pankti
+  Search project's own app as the search + 9 Banis (Asa Di Vaar added
+  2026-11-30 from the Learn Shudh Gurbani app data) + focus zone at
+  topbar + 84px.
+- **V5.1 proper: BUILT, gate-green (18/18), pushed on
+  `build/v51-proper`.** Merge held until V5.3 stacks on it (law 5:
+  the proper build's search is not yet the Pankti app).
+- **Canonical link:** the rolled-back pre-redesign build (60911ac
+  reading path) + the sync port in progress on top of it.
 
-- The UI and theme as designed (§10.4 surfaces, §6): bars, Ang pill,
-  sheets, line/paragraph modes, text sizes, day/night appearance.
-  (The night focus-falloff veils are a §6 mechanism of their own —
-  Phase 7.)
-- Ang stream 1–1430 + the 8 Banis + the Nitnem chain (§6; Bani names
-  exactly as the source names them), windowing both directions.
-- Scroll as designed (§10.10): the platform scrolls the document; the
-  app does **no per-frame work** during a manual scroll; derived state
-  updates on settle or on section crossing.
-- Place on this device (§1.1, §5.1): the head + the session place,
-  kept locally; Recenter + jump history on this device.
-- Reading settings (§2.1 device-local scope): text size, appearance,
-  layout.
-- Gate rows: the stream/render rows + row 71 in BOTH profiles (fast
-  fling and slow manual-pace drag, phone viewport, acceptance =
-  baseline parity with 60911ac or better).
+---
+
+## Phase 1 — V5.1: The reading surface ✅ built, gate-green
+
+**In:** the original Reader's UI + theme (§10.4, §6) — bars, Ang
+island, sheets, line/paragraph modes, text sizes, day/night. Ang
+stream 1–1430 + the Banis + the Nitnem chain (Japji → Jaap → Tav
+Prasad Savaiye → Chaupai → Anand → Sukhmani; Rehraas/Sohila
+standalone; Asa Di Vaar in the library, not in the chain). Windowing
+both directions (live sections capped at 9, the farthest from the
+head becomes a spacer). Head + session view kept separate; Recenter;
+on-device jump undo/redo.
+
+**Not in:** audio, search (the sheet is inert until V5.3), sync,
+presence, service worker.
+
+**Gate:** `tests/test_v51.py` — 18 checks: boot/Mool Mantar, stream +
+windowing cap, Ang jump persists the head, deep-link focus landing,
+Bani open + chain flow, settings persist, Recenter show/return, jump
+history, and row 71 (an 8s scripted fling: ≤300 layout reads, **zero**
+storage writes — actual: 6 reads, 0 writes). **Result: ALL PASS.**
+
+**Attack angles, answered:**
+- *Chunk ranges are irregular* (the uniform-100 formula 404s past
+  Ang 500 — it killed the first quick build): the range table is a
+  verified constant, and the suite loads Angs from four chunks.
+- *Windowing eats the head's section:* the trim never spacers the
+  section holding `.line.current`; it spacers the farthest live one.
+- *Scroll work creeps back:* row 71 counts layout reads + storage
+  writes during a fling; the budget is a gate, not a hope.
+- *Deep-link line bases drift:* the contract is 0-based, proven
+  against the search corpus (chunk line index == search `l`).
 
 ## Phase 2 — V5.2: The player
 
-- The WebAudio player (§3): fetch-whole, decode-once, sample-exact
-  seeks; the chunked-Bani virtual track; the element path for
-  off-1× speeds with pitch honesty (§3.1/§3.4 as folded by the cold
-  audit — no varispeed interim); speed ladder + Advanced ladder.
-- Follow-along (§6/§7): highlight Off / Sentence / Word, the tracker
-  (Model C glides, manual hold), MediaSession, wake lock.
-- Head movement by playback (§7): follow, seek bar, double-tap.
-- Gate rows: the player/follow rows.
+**In:** the WebAudio player (§3): fetch-whole, decode-once,
+sample-exact seeks; per-file guards fall back to the native element
+(no WebAudio, fetch/decode failure, files >25 min stay streaming).
+Speeds pitch-true at 1× path; the element path for off-1× with pitch
+honesty (§3.1/§3.4 — no varispeed interim). Follow-along (§6/§7):
+highlight Off/Sentence/Word, the tracker with manual hold,
+MediaSession, wake lock. Head moves by playback: follow, seek bar,
+double-tap.
+
+**Not in:** sync of playback, presence, offline caching of audio.
+
+**Gate:** the player/follow rows — decode + seek exactness on a real
+file (Ang 196 lines 4/5 are the regression case: playback, not data),
+speed ladder behaviour, follow-along line ownership, MediaSession
+metadata shape.
+
+**Attack angles, answered:**
+- *Memory:* one decoded Ang at a time (~30MB mono 22.05kHz); the
+  >25-minute guard keeps Japji/Jaap/Anand/Rehraas/Sukhmani streaming.
+- *Pitch:* non-1× speeds shift pitch on the element path — stated in
+  the design, never hidden; the WebAudio path is 1×-exact.
+- *First-syllable clip / seek error:* these were the streamed-MP3
+  defects the WebAudio engine exists to kill; the gate seeks
+  mid-line and compares sample positions.
 
 ## Phase 3 — V5.3: Search
 
-- Pankti search (CONTEXT §9): SGGS + all Banis, the vendored matcher
-  (single source in the voice-search repo), typed + voice entry as
-  designed, landings on the pankti (targeted arrivals set the head).
-- Gate rows: test_search_bani + the search rows. **V5.1–V5.3 together
-  complete the owner's "reader and search with the UI and theme."**
+**In:** the Pankti Search project's own app, vendored whole (single
+source `gurbani-voice-search/src/matcher.js`; the Reader copy is a
+vendored copy — edit source, run its suites, copy, md5-verify).
+Typed + voice entry; the index validation of §10.5 (a corrupt index
+is refused, never half-used); grouped results with also-in
+locations; landings are targeted arrivals — the hit line becomes the
+head, in the focus zone.
 
-## Phase 3.5 — Offline & the service worker (pulled forward, Gemini fold-in)
+**Not in:** changes to the matcher, the corpus, or the standalone
+search site.
 
-*Folded 2026-11-30 from the Gemini adversarial review of this plan
-(briefed with the owner model, subtraction first). Gemini's sequencing
-point stands: the main-link promotion must not precede proven
-caching/cold-start behaviour on the phone. So the service worker +
-build-identity machinery (§10.1/§10.2) and the data/audio cache
-posture (§4.2) land HERE — after the player, before sync — as their
-own small version (V5.4), and the soak on the owner's phone gates the
-promotion in Phase 4. Gemini's subtraction points on presence and
-library depth were considered and NOT adopted: both trace to owner
-rulings (stop-other-screens and the lease, 2026-11-26→30; undelete,
-2026-11-30) that the short owner-model brief did not carry — the
-rulings govern. Its decode-once caution is answered by the design
-itself (§3's per-file guards + the chunked-Bani virtual track); its
-scroll/tracker boundary point is already §10.10 + §6's manual hold,
-designed together.*
+**Gate:** `tests/test_search_bani.py` + the search rows: SGGS + all
+Banis searchable (Asa Di Vaar's lines resolve through their SGGS
+Angs), a Bani hit lands in the Bani, an Ang hit on the exact line,
+low-confidence honesty, queued-query behaviour.
+
+**Attack angles, answered:**
+- *Two matchers drift:* one source of truth, vendored copies
+  md5-checked at build time.
+- *A landing scrolls near the line instead of ON it:* the gate
+  asserts `.line.current` at the focus zone, the exact failure the
+  owner caught on the interim builds.
+- **Merge point:** when this phase is gate-green on top of V5.1, the
+  stack merges to main and ships to the v5 link (law 5 satisfied:
+  nothing the owner has today is lost).
+
+## Phase 3.5 — V5.4: Offline & the service worker
+
+*(Pulled forward per the Gemini adversarial review of this plan:
+promotion must not precede proven caching/cold-start behaviour on
+the phone. Gemini's subtraction points on presence and library
+depth were NOT adopted — both trace to owner rulings the brief
+didn't carry; the rulings govern.)*
+
+**In:** the service worker + build-identity machinery (§10.1/§10.2),
+the data/audio cache posture (§4.2). A build update never strands a
+reader mid-Paath: the new build waits, the notice is the designed
+one, activation is atomic.
+
+**Gate:** cold start offline on a cached Ang + Bani; update from
+build N to N+1 with a place set — the place survives, the bytes
+change; cache eviction honesty (what is NOT cached is stated).
+
+**Soak gate:** the owner's phone runs V5.4 on the v5 link before
+V5.5 promotes anything.
 
 ## Phase 4 — V5.5: Sync (places that cannot be lost)
 
-- The store + sync floor (§§1–2, §4, §5): per-section records on the
-  sec_*/rec_* channels, server-anchored activity time, the journal,
-  reconcile, account datasets (park/restore per account).
-- Boot to the household's latest head, unconditionally (R1); a live
-  remote change never moves this device (R2); Recenter archives the
-  place left behind into this device's undo history (R3); the
-  notification law (§2.6/§10.4).
-- Gate rows: test_sync4, test_replays (the seven incident replays),
-  test_bootland, test_final sync rows. **Promotion to the canonical
-  link happens at this phase's ship.**
+**In:** the store + sync floor (§§1–2, §4, §5): per-section records,
+server-anchored activity time, the journal, reconcile, per-account
+datasets. R1: boot/refresh goes to the household's latest head,
+unconditionally. R2: a live remote change never moves this device —
+Recenter shows and/or one concise notification. R3: Recenter
+archives the place left behind into this device's undo history.
+The notification law (§2.6/§10.4).
+
+**Gate:** `test_sync4`, `test_replays` (the seven incident replays),
+`test_bootland`, the `test_final` sync rows — against the REAL
+transport, not a stub (the stub-tested sync of 2026-11-26/27 is the
+named failure this gate exists to prevent).
+
+**Ship:** promotion to the canonical link happens at this phase.
+
+**Attack angles, answered:**
+- *Quota:* follow-along can generate ~60k head changes over a full
+  Sehaj Paath against 20k free Firestore writes/day — writes are
+  batched/debounced by design (§5), and the gate counts them.
+- *Rogue tabs:* two tabs in one profile alternately saving is an
+  incident replay, not a surprise.
+- *Account switching:* datasets park/restore per account; a sign-in
+  never inherits another account's place.
 
 ## Phase 5 — V5.6: Presence & the playback lease
 
-- Presence per A6: `presence/{uid}/devices/{cid}`, whole-entry writes,
-  `exp` + TTL posture; ship-time console steps (rules grant for the
-  devices subcollection + TTL policy) land with this phase.
-- The lease (§2.7): playing-elsewhere state (R4), the 3-way play-press
-  choice (R5), takeover + deterministic self-stop (R6, rows 105/106),
-  stop-other-screens, the projected line (§2.3 A4).
-- The F9 transition (§5.5 step 5b): read both presence shapes for one
-  release; stops written to both shapes.
-- Gate rows: the presence/lease row group (stub migration to the A6
-  shape lands in this phase, with the suites).
+**In:** presence per A6 (an agent decision, recorded as such — not
+an owner ruling): `presence/{uid}/devices/{cid}`, whole-entry
+writes, `exp` = at + 24h with a TTL policy. The lease (§2.7): R4
+playing-elsewhere calm state, R5 the 3-way play-press choice, R6
+takeover + deterministic self-stop (rows 105/106),
+stop-other-screens. The F9 transition: read both presence shapes
+for one release.
+
+**Ship-time console steps (parent, at ship):** extend the Firestore
+rules for `/presence/{uid}/devices/{cid}` + set the TTL policy on
+`exp`. The rules in force today grant only `progress/{uid}` and
+single-doc `presence/{uid}` — this phase is blocked without the
+console step, by design.
+
+**Gate:** the presence/lease row group, stubs migrated to the A6
+shape in this phase.
 
 ## Phase 6 — V5.7: Library depth
 
-- Undelete (row 96), erase + Delete-my-cloud-record with the cloud cut
-  (row 97, §5.3 step 6), per-dataset erase, tombstone honesty (§1.2).
-- Gate rows: R-undelete, R-erasedata, catalogue rows.
+**In:** undelete (row 96), erase + Delete-my-cloud-record with the
+cloud cut (row 97, §5.3 step 6), per-dataset erase, tombstone
+honesty (§1.2).
+
+**Gate:** R-undelete, R-erasedata, the catalogue rows. An erase is
+proven by reading the store back, not by the write's success.
 
 ## Phase 7 — V5.8: The remaining surface
 
-- Night focus falloff (§6) and the remaining §10 surfaces. (The
-  service worker + build-identity machinery moved to Phase 3.5.)
-- Gate rows: the remaining matrix rows. At this phase the full matrix
-  (rows 1–106) stands green in CI — the design is fully built.
+**In:** night focus falloff (§6) and the remaining §10 surfaces.
+
+**Gate:** the remaining matrix rows. At this phase the full matrix
+(rows 1–106) stands green — the design is fully built.
 
 ---
 
-*Deferred, unchanged: the §4.5 escrow (second-host mirror of Bani audio
-+ timing corpus) — custody work, scheduled after the build settles.*
+## Cross-cutting attacks (every angle, once)
+
+- **Data contracts.** Ang text: checker chunks, irregular ranges
+  (listed in V5.1's gate). Bani text: checker `data/<folder>/<file>`
+  JSON, sections flattened in order. Search index: voice-search
+  `data/`, cumulative id ranges from the manifest's counts. Audio:
+  the GitHub mirrors (media.gursevak.com sends no CORS). Every
+  contract names its host and its failure shape (refuse, never
+  half-use).
+- **The two-link problem.** Interim on v5, rollback on canonical,
+  proper build on a branch — three builds, one owner. Law 5 is the
+  whole answer: no link ever gets worse, and every report names
+  which build a claim is about.
+- **Cache amnesia.** GitHub Pages + service worker + browser cache
+  can serve three different builds in one morning (it did,
+  2026-11-30). Ships are verified by served-byte md5, and from
+  V5.4 the build identity is in the page itself.
+- **Test honesty.** A suite that passes against stubs proves the
+  stub. Sync gates run on real transport; scroll gates count real
+  layout work; landing gates measure real positions.
+- **The owner's phone outranks every gate.** Each phase's ship is
+  followed by his soak where the phase touches feel (scroll,
+  playback, landings). A phone-found defect is a design input: it
+  amends the design, then the code — never a patch on top.
+- **Provenance.** Owner rulings, agent decisions, and estimates are
+  labelled as what they are, in the design and in reports. An
+  estimate is never ground truth.
+
+*Deferred, unchanged: the §4.5 escrow (second-host mirror of Bani
+audio + timing corpus, under a different account) — custody work,
+scheduled after the build settles.*
 
 ---
 
-## Owner rulings, 2026-11-30 ~06:47 EST (quick-build loop closed)
+## Owner rulings carried in this plan
 
-- The quick-build/test-patch loop is CLOSED. The phased build from
-  this plan is the only path: design first, gate green, then ship —
-  no issue-finding on the owner's phone afterwards.
-- Search component: the PANKTI SEARCH PROJECT's own app (vendored
-  whole, per §10.5's vendoring rule) — not a rewrite, not the old
-  Reader's re-implementation. Its deep-link landing contract
-  (?ang=&line= / ?bani=&line=, 0-based line) is the landing contract.
-- UI: the original Reader's UI (its CSS + chrome) is the visual
-  design of record for every phase.
-- The live v5 link keeps the interim build until a phase's gate is
-  green; phases build on a branch and merge only at gate-green.
+- 2026-11-30 ~04:02–06:47: the System Design Method governs; the
+  quick-build/test-patch loop is CLOSED (design first, gate green,
+  then ship); phases merge only at gate-green.
+- Search component: the Pankti Search project's own app, vendored
+  whole; its deep-link contract (?ang=&line= / ?bani=&line=,
+  0-based) is the landing contract. *(Open, asked 2026-11-30 07:04:
+  whether the v5 link's search should instead wear the original
+  Reader's search UI — the owner's answer will be recorded here.)*
+- UI: the original Reader's UI (CSS + chrome) is the visual design
+  of record for every phase.
+- 2026-11-30 ~07:00: Asa Di Vaar joins the library from the Learn
+  Shudh Gurbani app data; the focus line lands at topbar + 84px.
