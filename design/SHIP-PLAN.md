@@ -190,11 +190,11 @@ design makes observable: the localStorage dataset, the progress
 doc's §2 field shapes (`sec_*` JSON head records + `_at` + `_by`),
 and the DOM. STUB4 itself stays — it models the wire's hostility,
 not the app. The v4-probe originals are quarantined in place
-(renamed `*_v4probe.py`, not run, count: 7 files — test_sync4,
-test_replays, test_bootland, test_final, test_fixes, test_modes'
-self-test, test_v31) until their scenarios are rewritten, then
-deleted. test_modes.py the module stays: it is shared harness
-(fixtures, routes) for the v5 suites. test_scrollperf and
+(renamed `*_v4probe.py`, not run, count: 6 files — test_sync4,
+test_replays, test_bootland, test_final, test_fixes, test_v31)
+until their scenarios are rewritten, then deleted. test_modes.py
+the module stays: it is shared harness (fixtures, routes) for the
+v5 suites; its embedded self-test is a v4 suite and not a v5 gate. test_scrollperf and
 test_search_bani each carry 2 v4 references; they belong to later
 phases (V5.8 surface, V5.3) and are dispositioned there. Promotion additionally keeps the owner's
 real-device two-device acceptance (STATE) — the suites never
