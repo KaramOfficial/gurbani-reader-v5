@@ -47,6 +47,7 @@ served bytes are live-verified (md5 against the shipped file).
 - **V5.1 proper: BUILT, gate-green (18/18), pushed on
   `build/v51-proper`.** Merge held until V5.3 stacks on it (law 5:
   the proper build's search is not yet the Pankti app).
+- **V5.2 player: BUILT, gate-green** on `build/v52-player` (stacked on V5.1): MediaCore per §3 — WebAudio decode-once mono, frozen overlay timing table (V4→V3→V2), offline WSOLA pitch renditions for off-1× speeds, follow-along Off/Sentence/Word with manual hold, MediaSession, seek/double-tap head landings. Gate `tests/test_v52.py` 9/9 ALL PASS; V5.1 regression 18/18 ALL PASS.
 - **Canonical link:** the rolled-back pre-redesign build (60911ac
   reading path) + the sync port in progress on top of it.
 

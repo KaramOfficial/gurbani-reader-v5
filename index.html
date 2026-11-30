@@ -996,6 +996,65 @@
   #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:90;max-width:88vw;text-align:center}
   #toast.on{opacity:1;transform:translate(-50%,0)}
 
+  :root.night .play-btn{color:#0b0906}
+  .player{
+  body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
+  .player-in{
+  @media (min-width:761px){ .player-in{max-width:700px} }
+  @media (min-width:1024px){ .player-in{max-width:800px} }
+  @media (min-width:1600px){ .player-in{max-width:840px} }
+  .seek-row{display:flex;align-items:center;gap:10px}
+  .time{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:38px;text-align:center}
+  .ctrl-row{display:flex;align-items:center;gap:2px;margin-top:2px}
+    .now-playing{text-align:left;padding-left:12px}
+  .now-playing{
+  .now-playing small{display:block;font-family:-apple-system,sans-serif;font-size:10.5px;color:var(--muted);font-weight:500;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .now-playing .np-title{display:none}
+    .ctrl-row{flex-wrap:wrap}
+    .now-playing{flex:1 0 100%;order:5;text-align:center;padding-top:2px}
+    .now-playing small{white-space:normal}
+  .skip-btn{
+  .skip-btn:active{background:var(--accent-soft)}
+  .skip-btn.auto-btn{padding:0;border-radius:50%;display:grid;place-items:center;flex:none;margin-left:auto}
+  .auto-btn svg{width:20px;height:20px;flex:none}
+  .auto-btn.active{background:var(--accent-soft);color:var(--accent-strong)}
+  .skip-btn svg{width:23px;height:23px}
+  .play-btn{
+  .play-btn:active{transform:scale(.95)}
+  .play-btn svg{width:21px;height:21px}
+  @media (prefers-color-scheme: dark){.play-btn{color:#1c1406}}
+  .speed-wrap{flex:none;display:flex;align-items:center;margin-right:auto}
+  .speed-wrap select{
+    .player-in{padding:6px 12px 6px}
+    .seek-row{gap:8px}
+    .time{font-size:10.5px;min-width:32px}
+    .ctrl-row{gap:4px}
+    .play-btn{width:44px;height:44px}
+    .skip-btn{width:40px;height:40px}
+    .now-playing small{white-space:nowrap;font-size:10px}
+    .player-in{padding:6px 10px}
+    .ctrl-row{gap:2px}
+    .now-playing{display:none}
+    .ctrl-row button{min-width:44px;min-height:44px}
+    .player{padding:0 10px calc(6px + env(safe-area-inset-bottom))}
+    .player-in{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:14px}
+    .seek-row{flex:1 1 auto;min-width:0}
+    .ctrl-row{flex:0 0 auto;margin-top:0}
+    .play-btn{width:40px;height:40px}
+    .skip-btn{width:38px;height:38px}
+    .skip-btn.auto-btn{width:38px;height:38px}
+    .speed-wrap{height:33px}
+    .speed-wrap select{min-height:33px}
+  .skip-btn:disabled{opacity:.28;cursor:default}
+  .skip-btn:disabled:active{background:transparent}
+    .player{left:0;right:0;top:auto;bottom:0;width:auto;padding:0 12px calc(10px + env(safe-area-inset-bottom));transform:none}
+    .player-in{max-width:800px}
+    .player{left:0;right:0;top:auto;bottom:0;width:auto;padding:0 12px calc(10px + env(safe-area-inset-bottom));transform:none}
+    .player-in{max-width:700px}
+    .player-in{max-width:840px}
+    .player{left:60px}
+  .w.pw{background:var(--accent-soft);border-radius:6px}
+  main{padding-bottom:190px}
 </style>
 </head>
 <body>
@@ -1048,6 +1107,8 @@
       <button class="fbtn large" id="fontUp" aria-label="Larger text">A+</button></div>
     <div class="menu-row"><span class="menu-label">Layout</span><span class="menu-spacer"></span>
       <span class="seg" id="layoutSeg"><button data-v="lines">Lines</button><button data-v="para">Paragraph</button></span></div>
+    <div class="menu-row"><span class="menu-label">Follow-along</span><span class="menu-spacer"></span>
+      <span class="seg" id="followSeg"><button data-v="off">Off</button><button data-v="sentence">Sentence</button><button data-v="word">Word</button></span></div>
   </div>
 </section>
 
@@ -1084,6 +1145,44 @@
     <div class="search-results" id="searchResults"></div>
   </div>
 </section>
+
+<div class="player" id="player">
+  <div class="player-in">
+    <div class="seek-row">
+      <span class="time" id="tCur">0:00</span>
+      <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Seek" />
+      <span class="time" id="tDur">0:00</span>
+    </div>
+    <div class="ctrl-row">
+      <div class="speed-wrap">
+        <select id="speed" aria-label="Playback speed">
+          <option value="0.75">0.75×</option>
+          <option value="1" selected>1×</option>
+          <option value="1.25">1.25×</option>
+          <option value="1.5">1.5×</option>
+          <option value="1.75">1.75×</option>
+          <option value="2">2×</option>
+        </select>
+      </div>
+      <button class="skip-btn sec-btn" id="prevSec" aria-label="Previous line" title="Previous line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18.5 6 10.5 12l8 6"/></svg></button>
+      <button class="skip-btn" id="back5" aria-label="Back 5 seconds">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><text x="12" y="16.5" text-anchor="middle" font-size="8.5" fill="currentColor" stroke="none" font-weight="700">5</text></svg>
+      </button>
+      <button class="play-btn" id="playBtn" aria-label="Play">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+      </button>
+      <button class="skip-btn" id="fwd5" aria-label="Forward 5 seconds">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/><text x="12" y="16.5" text-anchor="middle" font-size="8.5" fill="currentColor" stroke="none" font-weight="700">5</text></svg>
+      </button>
+      <button class="skip-btn sec-btn" id="nextSec" aria-label="Next line" title="Next line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M5.5 6l8 6-8 6"/></svg></button>
+      <button class="skip-btn auto-btn active" id="autoScrollBtn" aria-label="Auto-scroll with audio" aria-pressed="true" title="Auto-scroll — follow the audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 10h13"/><path d="m8.5 15.5 3.5 3.5 3.5-3.5"/></svg></button>
+      <div class="now-playing" id="nowPlaying"><span class="np-title">—</span><small>Double-tap a word to listen from there</small></div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata" style="display:none"></audio>
 
 <div class="float-pair" id="floatPair">
   <button class="recenter fp-ico" id="jumpUndo" aria-label="Previous place">&#8617;</button>
@@ -1253,6 +1352,7 @@ function landTo(kind, id, l){
   viewPos = { kind: kind, id: id };
   resetStream();
   paintChrome();
+  mcOnLand(kind, id, l);
   return ensureSection(kind, id, "append").then(function(){
     positionAt(kind, id, state.head.l);
     paintFloats();
@@ -1621,6 +1721,406 @@ function rlog(){}
     scrim.addEventListener("click", closeSearch);
     document.addEventListener("keydown", function(e){ if(e.key === "Escape" && sheetEl.classList.contains("open")) closeSearch(); });
   })();
+
+
+/* ---------- V5.2 player — MediaCore (design §3) ----------
+   One state machine, one clock. Pitch is preserved at every speed:
+   at rate 1 the decoded buffer sounds directly; off 1x an offline
+   WSOLA rendition of the decoded buffer is rendered in slices and
+   swapped in at the exact current position — never varispeed.
+   Position, follow-along, the seek bar and MediaSession all read
+   MC.position() (media seconds on the frozen timing table). */
+var MC = {
+  item: null,            // {kind, id}
+  lines: [],             // frozen timing table [{start, end, words:[{word,start,end}]}]
+  duration: 0,
+  transport: null,       // "wa" | "el"
+  mode: "empty",         // empty | loading | paused | playing | ended | failed
+  startOffset: 0,        // media seconds at the last (re)start
+  startedAt: 0,          // clock reading at the last (re)start
+  soundingRate: 1,       // rate of the buffer actually sounding (1 = direct)
+  rate: loadJSON("gr5-speed", 1),
+  follow: loadJSON("gr5-follow", "off"),       // off | sentence | word
+  autoScroll: loadJSON("gr5-autoscroll", true),
+  manualHold: false,
+  ctx: null, buf: null, src: null,
+  rendition: null, renditionRate: 1, renderToken: 0,
+  wantPlay: false,
+  poll: null, wake: null,
+  curLine: -1, curWord: -1
+};
+var audioEl = $("audio");
+function angAudioUrl(ang){ var shard = ang <= 500 ? 1 : (ang <= 1000 ? 2 : 3); return "https://karamofficial.github.io/gurbani-audio-" + shard + "/ang" + ang + ".mp3"; }
+function fmtT(s){ s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+function mcClock(){ return MC.transport === "el" ? audioEl.currentTime : (MC.ctx ? MC.ctx.currentTime : 0); }
+MC.position = function(){
+  if(MC.mode !== "playing") return MC.startOffset;
+  if(MC.transport === "el") return Math.min(audioEl.currentTime || 0, MC.duration || Infinity);
+  var p = MC.startOffset + (MC.ctx.currentTime - MC.startedAt) * MC.soundingRate;
+  return Math.min(p, MC.duration || p);
+};
+function mcLineAt(t){
+  var L = MC.lines, lo = 0, hi = L.length - 1, ans = 0;
+  if(!L.length) return -1;
+  while(lo <= hi){ var mid = (lo + hi) >> 1; if(L[mid].start <= t){ ans = mid; lo = mid + 1; } else hi = mid - 1; }
+  return ans;
+}
+function mcPaint(){
+  var playing = MC.mode === "playing";
+  $("playIcon").style.display = playing ? "none" : "";
+  $("pauseIcon").style.display = playing ? "" : "none";
+  $("playBtn").setAttribute("aria-label", playing ? "Pause" : "Play");
+  var pos = MC.position();
+  $("tCur").textContent = fmtT(pos);
+  $("tDur").textContent = fmtT(MC.duration);
+  if(!mcSeeking && MC.duration > 0) $("seek").value = String(100 * pos / MC.duration);
+  if(MC.item) $("nowPlaying").querySelector(".np-title").textContent = nameOf(MC.item.kind, MC.item.id);
+}
+var mcSeeking = false;
+$("seek").addEventListener("input", function(){ mcSeeking = true; $("tCur").textContent = fmtT(+$("seek").value / 100 * MC.duration); });
+$("seek").addEventListener("change", function(){ mcSeeking = false; mcSeek(+$("seek").value / 100 * MC.duration); });
+
+/* ----- head movement by playback (never a jump: no history push) ----- */
+function mcSetHead(l, scrollIt){
+  if(!MC.item || l < 0) return;
+  var it = MC.item;
+  if(state.head.kind !== it.kind || state.head.id !== it.id || state.head.l !== l){
+    state.head = { kind: it.kind, id: it.id, l: l };
+    saveJSON("gr5-head", state.head);
+  }
+  var e = findEntry(it.kind, it.id);
+  if(e && !e.spacer){
+    var line = e.el.querySelector('.line[data-l="' + l + '"]');
+    if(line){
+      setCurrent(line);
+      if(scrollIt && MC.autoScroll && !MC.manualHold){
+        var r = line.getBoundingClientRect();
+        if(r.top < focusZoneY() + 30 || r.bottom > window.innerHeight - 190) positionAt(it.kind, it.id, l);
+      }
+    }
+  }
+  paintFloats();
+}
+function mcPaintWord(l, w){
+  if(MC.curWordEl){ MC.curWordEl.classList.remove("pw"); MC.curWordEl = null; }
+  if(MC.follow !== "word" || l < 0 || w < 0 || !MC.item) return;
+  var e = findEntry(MC.item.kind, MC.item.id);
+  if(!e || e.spacer) return;
+  var line = e.el.querySelector('.line[data-l="' + l + '"]');
+  if(!line) return;
+  var words = line.querySelectorAll(".w");
+  if(words[w]){ words[w].classList.add("pw"); MC.curWordEl = words[w]; }
+}
+MC.curWordEl = null;
+
+/* ----- timing table (frozen at load; overlay chain V4 -> V3 -> V2 for Angs) ----- */
+function mcFetchOverlay(ang){
+  var race = function(url){ return Promise.race([ fetch(url).then(function(r){ return r.ok ? r.json() : null; }), new Promise(function(res){ setTimeout(function(){ res(null); }, 6000); }) ]).catch(function(){ return null; }); };
+  return race(CHUNK_BASE.replace("chunks/", "") + "data/ang" + ang + ".v4.json?v=1")
+    .then(function(v4){ return v4 || race(CHUNK_BASE.replace("chunks/", "") + "data/ang" + ang + ".v3.json?v=8"); })
+    .then(function(v3){ return v3 || race(CHUNK_BASE.replace("chunks/", "") + "data/ang" + ang + ".v2.json?v=21"); })
+    .catch(function(){ return null; });
+}
+function mcLoad(kind, id, atLine, autoplay){
+  MC.item = { kind: kind, id: id };
+  MC.mode = "loading"; MC.wantPlay = !!autoplay;
+  MC.curLine = -1; MC.curWord = -1; MC.manualHold = false;
+  mcStopSound();
+  var tableP = (kind === "ang")
+    ? Promise.all([ getAngLines(id), mcFetchOverlay(id) ]).then(function(parts){
+        var base = parts[0], ov = parts[1];
+        var lines = (ov && ov.lines && ov.lines.length === base.length) ? ov.lines : base;
+        return { lines: lines, duration: (ov && ov.duration) || (lines.length ? lines[lines.length - 1].end : 0), audio: angAudioUrl(id) };
+      })
+    : fetchJSON(BANI_BASE + baniById(id).folder + "/" + baniById(id).file + ".json").then(function(d){
+        var lines = []; (d.sections || []).forEach(function(s){ (s.lines || []).forEach(function(L){ lines.push(L); }); });
+        return { lines: lines, duration: d.duration || (lines.length ? lines[lines.length - 1].end : 0), audio: d.audio || null };
+      });
+  return tableP.then(function(t){
+    if(!MC.item || MC.item.kind !== kind || MC.item.id !== id) return;   // a newer load superseded this one
+    MC.lines = t.lines; MC.duration = t.duration || 0;
+    var timed = MC.lines.length && MC.lines[0].start != null && t.audio;
+    if(!timed){ MC.mode = "failed"; mcPaint(); if(autoplay) toast("Audio isn't available for this one yet"); return; }
+    var startAt = (atLine != null && MC.lines[atLine]) ? MC.lines[atLine].start : 0;
+    MC.startOffset = startAt;
+    /* transport: WebAudio for Angs and short Banis; the element for
+       long tracks (>25 min, design §3.4) or when WebAudio is absent */
+    var AC = window.AudioContext || window.webkitAudioContext;
+    MC.transport = (AC && MC.duration <= 1500) ? "wa" : "el";
+    mcPaint(); mcMediaSession();
+    if(MC.transport === "el"){
+      audioEl.src = t.audio; audioEl.preservesPitch = true;
+      audioEl.currentTime = startAt;
+      MC.mode = "paused";
+      if(MC.wantPlay) mcPlay();
+      return;
+    }
+    if(!MC.ctx) MC.ctx = new AC();
+    fetch(t.audio).then(function(r){ if(!r.ok) throw new Error("http"); return r.arrayBuffer(); })
+      .then(function(ab){ return mcDecodeMono(ab); })
+      .then(function(buf){
+        if(!MC.item || MC.item.kind !== kind || MC.item.id !== id) return;
+        MC.buf = buf; MC.rendition = null; MC.renditionRate = 1;
+        MC.mode = "paused";
+        mcPaint();
+        if(MC.rate !== 1) mcRenderRendition();
+        if(MC.wantPlay) mcPlay();
+      })
+      .catch(function(){
+        if(!MC.item || MC.item.kind !== kind || MC.item.id !== id) return;
+        MC.transport = "el"; audioEl.src = t.audio; audioEl.preservesPitch = true; audioEl.currentTime = startAt;
+        MC.mode = "paused"; mcPaint();
+        if(MC.wantPlay) mcPlay();
+      });
+  }).catch(function(){ if(MC.item && MC.item.kind === kind && MC.item.id === id){ MC.mode = "failed"; mcPaint(); } });
+}
+function mcDecodeMono(ab){
+  /* decode through a mono 22.05kHz offline context: stored buffers
+     are always mono (design §3.4) */
+  var Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if(Off){
+    return MC.ctx.decodeAudioData(ab).then(function(dec){
+      var len = Math.ceil(dec.duration * 22050);
+      var off = new Off(1, len, 22050);
+      var s = off.createBufferSource(); s.buffer = dec; s.connect(off.destination); s.start(0);
+      return off.startRendering();
+    });
+  }
+  return MC.ctx.decodeAudioData(ab);
+}
+function mcStopSound(){
+  if(MC.src){ try{ MC.src.onended = null; MC.src.stop(); }catch(e){} MC.src = null; }
+  if(MC.transport === "el"){ try{ audioEl.pause(); }catch(e){} }
+  if(MC.poll){ clearInterval(MC.poll); MC.poll = null; }
+  if(MC.wake){ try{ MC.wake.release(); }catch(e){} MC.wake = null; }
+}
+function mcStartSource(mediaPos){
+  mcStopSound();
+  var useRend = MC.rendition && MC.renditionRate === MC.rate;
+  var buf = useRend ? MC.rendition : MC.buf;
+  if(!buf) return;
+  MC.soundingRate = useRend ? MC.rate : 1;
+  var s = MC.ctx.createBufferSource();
+  s.buffer = buf;
+  s.connect(MC.ctx.destination);
+  var off = Math.min(mediaPos / MC.soundingRate, Math.max(0, buf.duration - 0.05));
+  s.start(0, off);
+  MC.src = s;
+  MC.startedAt = MC.ctx.currentTime;
+  MC.startOffset = mediaPos;
+  s.onended = function(){ if(MC.src === s && MC.mode === "playing" && MC.position() >= MC.duration - 0.35) mcEnded(); };
+}
+function mcPlay(){
+  if(!MC.item) return;
+  if(MC.mode === "loading"){ MC.wantPlay = true; return; }
+  if(MC.mode === "failed" || MC.mode === "empty"){ mcLoad(state.head.kind, state.head.id, state.head.l, true); return; }
+  if(MC.transport === "el"){
+    audioEl.play().then(function(){ MC.mode = "playing"; mcAfterPlay(); }).catch(function(){});
+    return;
+  }
+  if(!MC.buf){ MC.wantPlay = true; return; }
+  if(MC.ctx.state === "suspended") MC.ctx.resume();
+  mcStartSource(MC.position());
+  MC.mode = "playing";
+  mcAfterPlay();
+}
+function mcAfterPlay(){
+  mcPaint(); mcMediaSession();
+  if(navigator.wakeLock){ navigator.wakeLock.request("screen").then(function(w){ MC.wake = w; }).catch(function(){}); }
+  if(MC.poll) clearInterval(MC.poll);
+  MC.poll = setInterval(mcTick, 200);
+}
+function mcPause(){
+  MC.startOffset = MC.position();
+  MC.mode = "paused"; MC.wantPlay = false;
+  if(MC.transport === "el"){ try{ audioEl.pause(); }catch(e){} }
+  if(MC.src){ try{ MC.src.onended = null; MC.src.stop(); }catch(e){} MC.src = null; }
+  if(MC.poll){ clearInterval(MC.poll); MC.poll = null; }
+  if(MC.wake){ try{ MC.wake.release(); }catch(e){} MC.wake = null; }
+  mcPaint();
+}
+function mcSeek(mediaPos){
+  if(!MC.item || !MC.lines.length) return;
+  mediaPos = Math.max(0, Math.min(mediaPos, MC.duration || 0));
+  MC.manualHold = false;
+  var wasPlaying = MC.mode === "playing";
+  if(MC.transport === "el"){ audioEl.currentTime = mediaPos; MC.startOffset = mediaPos; }
+  else if(wasPlaying){ mcStartSource(mediaPos); }
+  else MC.startOffset = mediaPos;
+  var l = mcLineAt(mediaPos);
+  MC.curLine = l;
+  mcSetHead(l, false);
+  mcPaint();
+}
+function mcEnded(){
+  MC.mode = "ended"; MC.startOffset = 0;
+  if(MC.poll){ clearInterval(MC.poll); MC.poll = null; }
+  if(MC.wake){ try{ MC.wake.release(); }catch(e){} MC.wake = null; }
+  var nx = MC.item ? nextId(MC.item.kind, MC.item.id) : null;
+  mcPaint();
+  if(nx != null){
+    var kind = MC.item.kind;
+    var e = findEntry(kind, nx);
+    if(e && !e.spacer){ mcSetHeadTo(kind, nx); }
+    else landTo(kind, nx, 0);
+    mcLoad(kind, nx, 0, true);
+  }
+}
+function mcSetHeadTo(kind, id){
+  state.head = { kind: kind, id: id, l: 0 };
+  saveJSON("gr5-head", state.head);
+  viewPos = { kind: kind, id: id };
+  paintChrome();
+}
+function mcTick(){
+  if(MC.mode !== "playing"){ return; }
+  var pos = MC.position();
+  if(MC.duration && pos >= MC.duration - 0.05){ mcEnded(); return; }
+  var l = mcLineAt(pos);
+  if(l !== MC.curLine){
+    MC.curLine = l; MC.curWord = -1;
+    if(MC.follow !== "off") mcSetHead(l, true);
+    else mcSetHead(l, false);
+  }
+  if(MC.follow === "word" && l >= 0 && MC.lines[l] && MC.lines[l].words){
+    var ws = MC.lines[l].words, w = -1;
+    for(var i = 0; i < ws.length; i++){ if(ws[i].start != null && ws[i].start <= pos) w = i; }
+    if(w !== MC.curWord){ MC.curWord = w; mcPaintWord(l, w); }
+  }
+  mcPaint();
+  mcMediaPosition();
+}
+
+/* ----- offline WSOLA rendition for off-1x rates (design §3.4) ----- */
+function mcRenderRendition(){
+  if(MC.transport !== "wa" || !MC.buf || MC.rate === 1) return;
+  var token = ++MC.renderToken;
+  var data = MC.buf.getChannelData(0), sr = MC.buf.sampleRate, r = MC.rate;
+  var win = 1024, hs = 256, ha = Math.max(64, Math.round(hs * r)), tol = 256;
+  var outLen = Math.floor(data.length / r);
+  var out = new Float32Array(outLen + win);
+  var winFn = new Float32Array(win);
+  for(var i = 0; i < win; i++) winFn[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (win - 1));
+  var inPos = 0, outPos = 0, prevFrame = null;
+  function slice(){
+    if(token !== MC.renderToken) return;   // superseded by a newer rate or load
+    var t0 = performance.now();
+    while(performance.now() - t0 < 24 && outPos + win < outLen && inPos + win < data.length){
+      var best = inPos;
+      if(prevFrame){
+        var bestScore = -Infinity, lo = Math.max(0, inPos - tol), hi = Math.min(data.length - win, inPos + tol);
+        for(var cand = lo; cand <= hi; cand += 4){
+          var score = 0;
+          for(var j = 0; j < win - hs; j += 8) score += prevFrame[hs + j] * data[cand + j];
+          if(score > bestScore){ bestScore = score; best = cand; }
+        }
+      }
+      for(var k = 0; k < win; k++) out[outPos + k] += data[best + k] * winFn[k];
+      prevFrame = data.subarray(best, best + win);
+      inPos += ha; outPos += hs;
+    }
+    if(outPos + win < outLen && inPos + win < data.length){ setTimeout(slice, 0); return; }
+    var buf = MC.ctx.createBuffer(1, outPos, sr);
+    buf.copyToChannel(out.subarray(0, outPos), 0);
+    MC.rendition = buf; MC.renditionRate = r;
+    if(MC.mode === "playing" && MC.rate === r){ var p = MC.position(); mcStartSource(p); }
+  }
+  setTimeout(slice, 0);
+}
+function mcSetRate(r){
+  MC.rate = r; saveJSON("gr5-speed", r);
+  if(MC.transport === "el"){ audioEl.playbackRate = r; audioEl.preservesPitch = true; return; }
+  if(r === 1){
+    MC.renderToken++;
+    if(MC.mode === "playing" && MC.soundingRate !== 1) mcStartSource(MC.position());
+    return;
+  }
+  mcRenderRendition();
+}
+
+/* ----- MediaSession: a projection of machine state (§3.5) ----- */
+function mcMediaSession(){
+  if(!("mediaSession" in navigator) || !MC.item) return;
+  try{
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: nameOf(MC.item.kind, MC.item.id),
+      artist: "Gurbani Reader",
+      album: MC.item.kind === "ang" ? "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ" : "ਬਾਣੀ"
+    });
+    navigator.mediaSession.setActionHandler("play", function(){ mcPlay(); });
+    navigator.mediaSession.setActionHandler("pause", function(){ mcPause(); });
+    navigator.mediaSession.setActionHandler("seekto", function(d){ if(d.seekTime != null) mcSeek(d.seekTime); });
+    navigator.mediaSession.setActionHandler("previoustrack", function(){ mcStepLine(-1); });
+    navigator.mediaSession.setActionHandler("nexttrack", function(){ mcStepLine(1); });
+  }catch(e){}
+  mcMediaPosition();
+}
+function mcMediaPosition(){
+  if(!("mediaSession" in navigator) || !MC.duration) return;
+  try{ navigator.mediaSession.setPositionState({ duration: MC.duration, position: Math.min(MC.position(), MC.duration), playbackRate: MC.rate }); }catch(e){}
+}
+function mcStepLine(dir){
+  var l = MC.curLine >= 0 ? MC.curLine : mcLineAt(MC.position());
+  var n = Math.max(0, Math.min(MC.lines.length - 1, l + dir));
+  if(MC.lines[n]) mcSeek(MC.lines[n].start);
+}
+
+/* ----- controls ----- */
+$("playBtn").addEventListener("click", function(){ MC.mode === "playing" ? mcPause() : mcPlay(); });
+$("back5").addEventListener("click", function(){ mcSeek(MC.position() - 5); });
+$("fwd5").addEventListener("click", function(){ mcSeek(MC.position() + 5); });
+$("prevSec").addEventListener("click", function(){ mcStepLine(-1); });
+$("nextSec").addEventListener("click", function(){ mcStepLine(1); });
+$("speed").addEventListener("change", function(){ mcSetRate(parseFloat($("speed").value)); });
+$("speed").value = String(MC.rate);
+$("autoScrollBtn").addEventListener("click", function(){
+  MC.autoScroll = !MC.autoScroll; saveJSON("gr5-autoscroll", MC.autoScroll);
+  $("autoScrollBtn").classList.toggle("active", MC.autoScroll);
+  $("autoScrollBtn").setAttribute("aria-pressed", String(MC.autoScroll));
+});
+$("autoScrollBtn").classList.toggle("active", MC.autoScroll);
+$("autoScrollBtn").setAttribute("aria-pressed", String(MC.autoScroll));
+audioEl.addEventListener("ended", function(){ if(MC.transport === "el") mcEnded(); });
+audioEl.addEventListener("play", function(){ if(MC.transport === "el" && MC.mode !== "playing"){ MC.mode = "playing"; mcAfterPlay(); } });
+audioEl.addEventListener("pause", function(){ if(MC.transport === "el" && MC.mode === "playing"){ MC.mode = "paused"; mcPaint(); } });
+
+/* follow-along setting (library sheet) */
+if($("followSeg")) $("followSeg").querySelectorAll("button").forEach(function(b){
+  b.classList.toggle("active", b.dataset.v === MC.follow);
+  b.addEventListener("click", function(){
+    MC.follow = b.dataset.v; saveJSON("gr5-follow", MC.follow);
+    $("followSeg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("active", x === b); });
+    if(MC.follow !== "word") mcPaintWord(-1, -1);
+  });
+});
+
+/* manual hold: the reader's own scroll during playback holds the tracker */
+window.addEventListener("wheel", function(){ if(MC.mode === "playing") MC.manualHold = true; }, { passive: true });
+window.addEventListener("touchmove", function(){ if(MC.mode === "playing") MC.manualHold = true; }, { passive: true });
+
+/* double-tap a line: play from that line (HEAD_SET(tap), design §3.2) */
+streamEl.addEventListener("dblclick", function(ev){
+  var lineEl = ev.target.closest ? ev.target.closest(".line") : null;
+  if(!lineEl) return;
+  var sec = lineEl.closest("section"); if(!sec) return;
+  var kind = sec.dataset.kind, id = kind === "ang" ? +sec.dataset.id : sec.dataset.id, l = +lineEl.dataset.l;
+  MC.manualHold = false;
+  if(!MC.item || MC.item.kind !== kind || MC.item.id !== id || MC.mode === "empty" || MC.mode === "failed"){
+    mcSetHead(l, false);
+    state.head = { kind: kind, id: id, l: l }; saveJSON("gr5-head", state.head);
+    mcLoad(kind, id, l, true);
+    return;
+  }
+  if(MC.lines[l]){ mcSeek(MC.lines[l].start); if(MC.mode !== "playing") mcPlay(); }
+});
+
+/* a landing elsewhere re-points the player at the new head, paused */
+function mcOnLand(kind, id, l){
+  if(MC.mode === "playing") mcPause();
+  if(!MC.item || MC.item.kind !== kind || MC.item.id !== id) mcLoad(kind, id, l, false);
+  else if(MC.lines[l]){ MC.startOffset = MC.lines[l].start; MC.curLine = l; mcPaint(); }
+}
+mcPaint();
 
 /* ---------- boot ---------- */
 applyFs(); applyAppr(); applyLayout();
