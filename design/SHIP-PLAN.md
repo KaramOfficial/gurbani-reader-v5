@@ -47,6 +47,11 @@ served bytes are live-verified (md5 against the shipped file).
 - **V5.1 proper: BUILT, gate-green (18/18), pushed on
   `build/v51-proper`.** Merge held until V5.3 stacks on it (law 5:
   the proper build's search is not yet the Pankti app).
+- **V5.2 player: BUILT, gate-green** on `build/v52-player` (stacked on V5.1): MediaCore per §3 — WebAudio decode-once mono, frozen overlay timing table (V4→V3→V2), offline WSOLA pitch renditions for off-1× speeds, follow-along Off/Sentence/Word with manual hold, MediaSession, seek/double-tap head landings. Gate `tests/test_v52.py` 9/9 ALL PASS; V5.1 regression 18/18 ALL PASS.
+- **V5.4 offline + build identity: BUILT, gate-green** on `build/v54-offline` (stacked on V5.2): sw.js per §4.1 (shell network-first/cache-fallback, data stale-while-revalidate, audio cache-first capped at 80), BUILD token in three copies asserted equal by the gate (§10.1), update bar with skipWaiting tap + controllerchange reload (first claim exempt), hourly/focus build check with the once-per-build latch. Gate `tests/test_v54.py` 8/8 ALL PASS incl. offline cold start + N→N+1 place survival; V5.2 + V5.1 regressions ALL PASS. The gate also caught and fixed a real V5.2 defect: the player CSS extraction had cut through @media blocks leaving 6 unclosed braces — re-extracted whole constructs, stylesheet now balanced.
+- **V5.5 SYNC FLOOR: BUILT + GATE-GREEN** on `build/v55-sync` (store (a) + engine (b) + rewritten gate (c)). The engine: vendored Firebase compat SDK, Google sign-in, §5.3 transactional dataset park/swap per account, progress-doc listener, settle-calibrated `estimatedServerNow`, reconcile (journal repair → §2.1 win rule → R1 boot landing), push rounds (one set(merge) per round, §2.2 floors, backoff, pull-before-push gate, zero-stamp seed never published). R2 holds: a remote win updates the store, never the screen; Recenter offers the way. **Gate `tests/test_v55.py`: 11/11 ALL PASS** (settle+R1, one-round push, no empty rounds, R2, intent anchor, uncalibrated-cannot-displace, account isolation, journal repair) against STUB4; regressions test_v51/v52/v54 ALL PASS (row-71 counter scoped to app keys — the SDK's own firestore_* housekeeping is the platform's, named in the test; the v54 update check now establishes the place through the store door per §1.4). Promotion to the canonical link still waits on V5.3 (search), per the merge law.
+- **V5.3 SEARCH: BUILT + GATE-GREEN + STACK SHIPPED TO THE V5 LINK (2026-11-30).** Owner ruled: search UI = the ORIGINAL Reader's (his tap, 07:38 EST) — the stack already carried the original module (UI + matcher + shard loader, Bani locations kept separate per the 2026-11-30 amendment); verified, not rebuilt. **Gate `tests/test_v53.py` 7/7 ALL PASS** against the real published corpus: Ang hit lands on its line (.current at the focus zone), a Bani-only (Jaap) hit lands in the Bani's own record, nonsense is answered honestly. Follow-along highlight ships **OFF by default** (owner: "Highlight off kr do", 2026-11-30). BUILD token bumped to **v5.5**; the whole stack (V5.1+V5.2+V5.3+V5.4+V5.5) merged to `main` and live-verified at the v5 link at the owner's direction ("Live kr do Jo bn gya hai"). Canonical-link promotion + his two-device acceptance remain the closing steps.
+- **V5.5(a) store layer: BUILT, regressions green** on `build/v55-sync`: ReaderStore per §1 — per-slice dataset keys, §1.1 head records, HEAD_SET as the only local door (reasons: follow/tap/jump/undo/redo/seed), journal + intent anchors, per-section jumps (cap 3), PREF_SET with store-owned gr5-* compat projections, MIGRATE from the gr5-* keys, server-anchored clock + §2.1 win rule in the store. All landTo callers audited (§11 discipline): deep-link arrivals dispatch HEAD_SET(jump) per §1.3, boot restore is view-only. Gates: test_v51 + test_v52 + test_v54 ALL PASS.
 - **Canonical link:** the rolled-back pre-redesign build (60911ac
   reading path) + the sync port in progress on top of it.
 
@@ -172,6 +177,38 @@ The notification law (§2.6/§10.4).
 `test_bootland`, the `test_final` sync rows — against the REAL
 transport, not a stub (the stub-tested sync of 2026-11-26/27 is the
 named failure this gate exists to prevent).
+
+**Gate correction (2026-11-30, build-time finding, §12 applied):**
+the inherited suites probe the v4 implementation's internal surface
+— 63 references to `window.__readerSync` / `window.__readerProj`,
+the `gurbani-reader:v3-*` storage keys, and `rec_ctx_*` doc fields
+that §11 W5 deletes at this very floor. A suite that encodes a
+superseded implementation is not a gate for this build (§12: a test
+is fixed to encode the design, rewritten, or quarantined with a
+count and a reason). Disposition: the four suites are **rewritten to
+the v5 surface** — same scenarios (the seven incident replays, the
+hostile-transport conditions of STUB4: hanging sets, injected
+failures, per-account docs, net off/on), probes moved to what the
+design makes observable: the localStorage dataset, the progress
+doc's §2 field shapes (`sec_*` JSON head records + `_at` + `_by`),
+and the DOM. STUB4 itself stays — it models the wire's hostility,
+not the app. The v4-probe originals are quarantined in place
+(renamed `*_v4probe.py`, not run, count: 6 files — test_sync4,
+test_replays, test_bootland, test_final, test_fixes, test_v31)
+until their scenarios are rewritten, then deleted. test_modes.py
+the module stays: it is shared harness (fixtures, routes) for the
+v5 suites; its embedded self-test is a v4 suite and not a v5 gate. test_scrollperf and
+test_search_bani each carry 2 v4 references; they belong to later
+phases (V5.8 surface, V5.3) and are dispositioned there. Promotion additionally keeps the owner's
+real-device two-device acceptance (STATE) — the suites never
+substituted for it.
+
+**Build order inside the phase:** (a) the store layer — per-account
+datasets, per-section head records, the journal, migration of the
+V5.1 `gr5-head` into the free section record; (b) the sync engine —
+auth, the progress-doc listener, reconcile (R1–R3), push rounds
+inside the §2.4 budget, server-anchored `estimatedServerNow`;
+(c) the rewritten gate; (d) green + all earlier phase regressions.
 
 **Ship:** promotion to the canonical link happens at this phase.
 
