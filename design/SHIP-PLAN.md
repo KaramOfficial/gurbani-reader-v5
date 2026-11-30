@@ -24,9 +24,10 @@ After shipping, the parent live-verifies the served bytes.
 
 ---
 
-## Phase 1 — V5.1: Read & listen (the core)
+## Phase 1 — V5.1: Reader + search, with the UI and theme
 
-The smallest Reader that is genuinely usable on its own.
+Owner scope, 2026-11-30: *"Just reader and search with the UI and
+theme."* The smallest Reader that is genuinely usable on its own.
 
 - Ang stream 1–1430 + the 8 Banis + the Nitnem chain (§6, §10.4
   surfaces; Bani names exactly as the source names them).
@@ -38,11 +39,19 @@ The smallest Reader that is genuinely usable on its own.
   app does **no per-frame work** during a manual scroll; derived state
   updates on settle or on section crossing.
 - Place = the head, kept locally (§1.1, §5.1): focus line only, never
-  scroll position; jump history + Recenter on this device.
+  scroll position; jump history + Recenter on this device. (Cloud sync
+  is Phase 2 — this phase keeps the place on the device.)
+- The UI and theme as designed (§10.4 surfaces, §6): bars, Ang pill,
+  audio bar, sheets, line/paragraph modes, text sizes, day/night
+  appearance. (The night focus-falloff veils are a §6 mechanism of
+  their own — Phase 5.)
+- Pankti search (CONTEXT §9): SGGS + all Banis, the vendored matcher
+  (single source in the voice-search repo), typed + voice entry as
+  designed, landings on the pankti.
 - Reading settings (§2.1 device-local scope): text size, follow mode,
   appearance.
-- Gate rows: the reading/player rows + row 71 in BOTH profiles (fast
-  fling and slow manual-pace drag, phone viewport, acceptance =
+- Gate rows: the reading/player/search rows + row 71 in BOTH profiles
+  (fast fling and slow manual-pace drag, phone viewport, acceptance =
   baseline parity with 60911ac or better).
 
 ## Phase 2 — V5.2: Sync (places that cannot be lost)
@@ -77,15 +86,12 @@ The smallest Reader that is genuinely usable on its own.
   (row 97, §5.3 step 6), per-dataset erase, tombstone honesty (§1.2).
 - Gate rows: R-undelete, R-erasedata, catalogue rows.
 
-## Phase 5 — V5.5: Search & the remaining surface
+## Phase 5 — V5.5: The remaining surface
 
-- Pankti search in-app (CONTEXT §9): SGGS + all Banis, the vendored
-  matcher (single source in the voice-search repo), ?bani= landings.
 - Night focus falloff (§6), the service worker + build-identity
   machinery (§10.1/§10.2), remaining §10 surfaces.
-- Gate rows: test_search_bani + the remaining matrix rows. At this
-  phase the full matrix (rows 1–106) stands green in CI — the design
-  is fully built.
+- Gate rows: the remaining matrix rows. At this phase the full matrix
+  (rows 1–106) stands green in CI — the design is fully built.
 
 ---
 
