@@ -1435,17 +1435,226 @@ function baniById(id){ for(var i = 0; i < BANIS.length; i++) if(BANIS[i].id === 
 function loadJSON(key, fb){ try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } }
 function saveJSON(key, v){ try { localStorage.setItem(key, JSON.stringify(v)); } catch(e){} }
 
+/* ---------- ReaderStore (design §1): the one authoritative store ----------
+   Every durable app state lives here, in per-slice keys under the
+   active dataset prefix. No other module writes app state to
+   localStorage; the store's compat projections (gr5-head, the gr5-*
+   pref keys, read by the pre-paint script and the phase gates) are
+   written ONLY from inside this module. Head records are the §1.1
+   shape; the win rule and the server-anchored clock are §2.1. */
+var Store = (function(){
+  var SLICES = ["sections", "journal", "jumps", "recent", "catalogue", "prefs", "meta"];
+  var INTENT = { tap: 1, assign: 1, nav: 1, jump: 1, undo: 1, redo: 1 };
+  var JUMPCLASS = { jump: 1, tap: 1, nav: 1, assign: 1 };
+  var data = {}, prefix = "gr5ds/guest/";
+  function key(slice){ return prefix + slice; }
+  function persist(slice){ try { localStorage.setItem(key(slice), JSON.stringify(data[slice])); } catch(e){} }
+  function loadAll(){
+    SLICES.forEach(function(s){
+      var v = loadJSON(key(s), null);
+      data[s] = (v && typeof v === "object") ? v : null;
+    });
+    if(!data.sections) data.sections = {};
+    if(!data.journal) data.journal = {};
+    if(!data.jumps) data.jumps = {};
+    if(!data.recent) data.recent = null;
+    if(!data.catalogue) data.catalogue = { list: [], current: null, deleted: {}, undoArchive: null };
+    if(!data.prefs) data.prefs = {};
+    if(!data.meta) data.meta = {};
+    if(!data.meta.cid){ data.meta.cid = "c" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); persist("meta"); }
+  }
+  loadAll();
+
+  /* ----- the server-anchored clock (§2.1) ----- */
+  var settleMono = 0;
+  function calibrated(){
+    return data.meta.offset != null && data.meta.lastSettle && (Date.now() - data.meta.lastSettle) < 86400000;
+  }
+  function serverNow(){
+    if(data.meta.offset == null || !data.meta.lastSettle) return null;
+    return data.meta.settleServer + (performance.now() - settleMono);
+  }
+  function stamp(){
+    var raw = Date.now();
+    if(calibrated()) return { actTs: raw + data.meta.offset, rawTs: raw, soff: data.meta.offset };
+    return { actTs: raw, rawTs: raw, soff: undefined };
+  }
+  function settle(serverTs){
+    data.meta.offset = serverTs - Date.now();
+    data.meta.lastSettle = Date.now();
+    data.meta.settleServer = serverTs;
+    settleMono = performance.now();
+    persist("meta");
+  }
+
+  /* ----- records ----- */
+  function sectionOf(kind, id){ return kind === "ang" ? "free" : (kind === "paath" ? "paath:" + id : "bani:" + id); }
+  function get(section){ var r = data.sections[section]; return r ? JSON.parse(JSON.stringify(r)) : null; }
+  function isTomb(r){ return !!(r && r.deletedAt); }
+  function toUI(r){
+    if(!r) return null;
+    return { kind: r.mode, id: r.item, l: r.idx };
+  }
+  function anchors(section){
+    return (data.journal[section] || []).filter(function(e){ return e.dead; });
+  }
+  /* the §2.1 win rule: may remote R displace local L in this section? */
+  function wins(R, L, section){
+    if(!L || isTomb(L)) return true;
+    if(R.soff == null && L.soff != null) return false;      /* uncalibrated never displaces calibrated */
+    if(R.actTs < L.actTs || (R.actTs === L.actTs && String(R.dev) <= String(L.dev))) return false;
+    if(L.intentTs && R.actTs < L.intentTs) return false;
+    var dead = anchors(section);
+    for(var i = 0; i < dead.length; i++){
+      var d = dead[i];
+      if(d.dead.item === R.item && d.dead.idx === R.idx && R.actTs <= d.actTs + 30000) return false;
+    }
+    return true;
+  }
+
+  /* HEAD_SET (§1.2): the only door a head moves through locally.
+     line = {mode, item, idx, start}; reason per the closed set. */
+  function headSet(section, line, reason, opts){
+    opts = opts || {};
+    var prev = data.sections[section];
+    var prevLive = (prev && !isTomb(prev)) ? prev : null;
+    var st = stamp();
+    var rec = { v: 3, mode: line.mode, item: line.item, idx: line.idx, start: line.start != null ? line.start : (prevLive && prevLive.item === line.item && prevLive.idx === line.idx ? prevLive.start : null),
+                actTs: st.actTs, rawTs: st.rawTs, dev: data.meta.cid, reason: reason,
+                intentTs: INTENT[reason] ? st.actTs : (prevLive ? (prevLive.intentTs || 0) : 0) };
+    if(st.soff !== undefined) rec.soff = st.soff;
+    if(opts.leaseAt) rec.leaseAt = opts.leaseAt;
+    var displaced = null;
+    if(prevLive && (prevLive.item !== rec.item || prevLive.idx !== rec.idx || prevLive.mode !== rec.mode))
+      displaced = { mode: prevLive.mode, item: prevLive.item, idx: prevLive.idx };
+    /* jump-class displacements archive the place left behind (cap 3) */
+    if(displaced && JUMPCLASS[reason]){
+      var j = data.jumps[section] || (data.jumps[section] = { u: [], r: [] });
+      var top = j.u[j.u.length - 1];
+      if(!(top && top.item === displaced.item && top.idx === displaced.idx && top.mode === displaced.mode)){
+        j.u.push({ v: 3, mode: displaced.mode, item: displaced.item, idx: displaced.idx, start: prevLive.start, actTs: prevLive.actTs, dev: prevLive.dev, reason: prevLive.reason, intentTs: prevLive.intentTs || 0 });
+        if(j.u.length > 3) j.u.splice(0, j.u.length - 3);
+      }
+      j.r = [];
+      persist("jumps");
+    }
+    data.sections[section] = rec;
+    persist("sections");
+    /* journal: genuine activity; an intent action also marks the
+       position it displaced as dead (the §2.1 anchor) */
+    if(reason !== "remote"){
+      var jl = data.journal[section] || (data.journal[section] = []);
+      var entry = { item: rec.item, idx: rec.idx, actTs: rec.actTs, reason: reason };
+      if(displaced && INTENT[reason]) entry.dead = { item: displaced.item, idx: displaced.idx };
+      jl.push(entry);
+      if(jl.length > 300) jl.splice(0, jl.length - 300);
+      persist("journal");
+      data.recent = { section: section, actTs: rec.actTs };
+      persist("recent");
+    }
+    return rec;
+  }
+  /* a remote winner lands through the same door, reason "remote" */
+  function applyRemote(section, R){
+    data.sections[section] = R;
+    persist("sections");
+  }
+  function jumps(section){ var j = data.jumps[section]; return j ? JSON.parse(JSON.stringify(j)) : { u: [], r: [] }; }
+  function undo(section){
+    var j = data.jumps[section]; if(!j || !j.u.length) return null;
+    var cur = data.sections[section];
+    var t = j.u.pop();
+    if(cur && !isTomb(cur)) j.r.push({ v: 3, mode: cur.mode, item: cur.item, idx: cur.idx, start: cur.start, actTs: cur.actTs, dev: cur.dev, reason: cur.reason, intentTs: cur.intentTs || 0 });
+    persist("jumps");
+    return t;
+  }
+  function redo(section){
+    var j = data.jumps[section]; if(!j || !j.r.length) return null;
+    var cur = data.sections[section];
+    var t = j.r.pop();
+    if(cur && !isTomb(cur)) j.u.push({ v: 3, mode: cur.mode, item: cur.item, idx: cur.idx, start: cur.start, actTs: cur.actTs, dev: cur.dev, reason: cur.reason, intentTs: cur.intentTs || 0 });
+    persist("jumps");
+    return t;
+  }
+
+  /* ----- prefs (§1.2 PREF_SET): the slice is the truth; the gr5-*
+     keys are this module's compat projections ----- */
+  var PREFKEYS = { fontsize: "gr5-fs", appearance: "gr5-appr", layout: "gr5-layout", speed: "gr5-speed", follow: "gr5-follow", autoscroll: "gr5-autoscroll" };
+  function prefs(){ return JSON.parse(JSON.stringify(data.prefs)); }
+  function prefSet(k, v){
+    data.prefs[k] = v; persist("prefs");
+    if(PREFKEYS[k]) saveJSON(PREFKEYS[k], v);
+  }
+  /* the current section's head, projected for the pre-store readers */
+  function projectHead(ui){ saveJSON("gr5-head", ui); }
+
+  function migrate(){
+    if(data.meta.schemaV === 3) return;
+    var h = loadJSON("gr5-head", null);
+    if(h && (h.kind === "ang" || h.kind === "bani")){
+      var sec = sectionOf(h.kind, h.id);
+      if(!data.sections[sec]){
+        var st = stamp();
+        var rec = { v: 3, mode: h.kind, item: h.id, idx: h.l || 0, start: null, actTs: st.actTs, rawTs: st.rawTs, dev: data.meta.cid, reason: "seed", intentTs: st.actTs };
+        if(st.soff !== undefined) rec.soff = st.soff;
+        data.sections[sec] = rec;
+      }
+    }
+    if(!Object.keys(data.sections).length){
+      var st2 = stamp();
+      data.sections.free = { v: 3, mode: "ang", item: 1, idx: 0, start: null, actTs: st2.actTs, rawTs: st2.rawTs, dev: data.meta.cid, reason: "seed", intentTs: st2.actTs };
+      if(st2.soff !== undefined) data.sections.free.soff = st2.soff;
+    }
+    var p = data.prefs;
+    if(p.fontsize == null) p.fontsize = loadJSON("gr5-fs", 2);
+    if(p.appearance == null) p.appearance = loadJSON("gr5-appr", "auto");
+    if(p.layout == null) p.layout = loadJSON("gr5-layout", "lines");
+    if(p.speed == null) p.speed = loadJSON("gr5-speed", 1);
+    if(p.follow == null) p.follow = loadJSON("gr5-follow", "off");
+    if(p.autoscroll == null) p.autoscroll = loadJSON("gr5-autoscroll", true);
+    data.meta.schemaV = 3; data.meta.migratedFrom = 1;
+    persist("sections"); persist("prefs"); persist("meta");
+  }
+  function bootHead(){
+    var sec = (data.recent && data.sections[data.recent.section] && !isTomb(data.sections[data.recent.section])) ? data.recent.section : "free";
+    var r = data.sections[sec];
+    if(!r || isTomb(r)) r = data.sections.free;
+    return { ui: toUI(r), section: sec };
+  }
+  return {
+    get: get, sections: function(){ return JSON.parse(JSON.stringify(data.sections)); },
+    catalogue: function(){ return JSON.parse(JSON.stringify(data.catalogue)); },
+    headSet: headSet, applyRemote: applyRemote, wins: wins, jumps: jumps, undo: undo, redo: redo,
+    prefs: prefs, prefSet: prefSet, projectHead: projectHead, migrate: migrate, bootHead: bootHead,
+    sectionOf: sectionOf, toUI: toUI, isTomb: isTomb, settle: settle, serverNow: serverNow,
+    calibrated: calibrated, cid: function(){ return data.meta.cid; },
+    meta: function(){ return JSON.parse(JSON.stringify(data.meta)); }
+  };
+})();
+
+
+Store.migrate();
+var bootH = Store.bootHead();
+var curSection = bootH.section;
 var state = {
-  head: loadJSON("gr5-head", { kind: "ang", id: 1, l: 0 }),
-  fsIdx: loadJSON("gr5-fs", 2),
-  appr: loadJSON("gr5-appr", "auto"),
-  layout: loadJSON("gr5-layout", "lines")
+  head: bootH.ui,
+  fsIdx: Store.prefs().fontsize,
+  appr: Store.prefs().appearance,
+  layout: Store.prefs().layout
 };
+function setHeadUI(ui){ state.head = ui; Store.projectHead(ui); }
+/* every local head move goes through the store's one door (§1.2) */
+function headSetUI(kind, id, l, reason, start){
+  var sec = Store.sectionOf(kind, id);
+  var rec = Store.headSet(sec, { mode: kind, item: id, idx: l, start: start != null ? start : null }, reason);
+  curSection = sec;
+  setHeadUI(Store.toUI(rec));
+  return rec;
+}
 /* the head is the one persisted place; it moves ONLY on a landing
    (jump, deep link, search hit, undo/redo) — never on scroll.
    viewPos is session-only chrome state: which section is on screen. */
 var viewPos = { kind: state.head.kind, id: state.head.id };
-var undoStack = [], redoStack = [];
 var streamEl = $("stream"), topSentinel = $("topSentinel"), botSentinel = $("botSentinel");
 var sections = [];            // [{key, el, kind, id, spacer}]
 var chunkCache = {}, baniCache = {};
@@ -1560,25 +1769,19 @@ function resetStream(){
 }
 /* ---------- landings: the only moves the head ever makes ---------- */
 function landTo(kind, id, l){
-  state.head = { kind: kind, id: id, l: l || 0 };
-  saveJSON("gr5-head", state.head);
   viewPos = { kind: kind, id: id };
+  curSection = Store.sectionOf(kind, id);
   resetStream();
   paintChrome();
   mcOnLand(kind, id, l);
   return ensureSection(kind, id, "append").then(function(){
-    positionAt(kind, id, state.head.l);
+    positionAt(kind, id, l || 0);
     paintFloats();
   }).catch(function(){ toast("Could not load — check your connection"); });
 }
 function goTo(kind, id, l){
-  var h = state.head;
-  if(h.kind !== kind || h.id !== id || h.l !== (l || 0)){
-    undoStack.push({ kind: h.kind, id: h.id, l: h.l });
-    if(undoStack.length > 60) undoStack.shift();
-    redoStack = [];
-  }
-  return landTo(kind, id, l);
+  headSetUI(kind, id, l || 0, "jump");
+  return landTo(kind, id, l || 0);
 }
 function openAng(ang, lineIdx){ return goTo("ang", ang, lineIdx || 0); }
 function openBani(id, lineIdx){ return goTo("bani", id, lineIdx || 0); }
@@ -1609,22 +1812,21 @@ function headInFocus(){
   return r.bottom > focusZoneY() && r.top < window.innerHeight - 40;
 }
 function paintFloats(){
-  $("jumpUndo").classList.toggle("show", undoStack.length > 0);
-  $("jumpRedo").classList.toggle("show", redoStack.length > 0);
+  var j = Store.jumps(curSection);
+  $("jumpUndo").classList.toggle("show", j.u.length > 0);
+  $("jumpRedo").classList.toggle("show", j.r.length > 0);
   $("recenterBtn").textContent = "Go to " + nameOf(state.head.kind, state.head.id);
   $("recenterBtn").classList.toggle("show", !headInFocus());
 }
 $("jumpUndo").addEventListener("click", function(){
-  if(!undoStack.length) return;
-  redoStack.push({ kind: state.head.kind, id: state.head.id, l: state.head.l });
-  var t = undoStack.pop();
-  landTo(t.kind, t.id, t.l);
+  var t = Store.undo(curSection); if(!t) return;
+  headSetUI(t.mode, t.item, t.idx, "undo", t.start);
+  landTo(t.mode, t.item, t.idx);
 });
 $("jumpRedo").addEventListener("click", function(){
-  if(!redoStack.length) return;
-  undoStack.push({ kind: state.head.kind, id: state.head.id, l: state.head.l });
-  var t = redoStack.pop();
-  landTo(t.kind, t.id, t.l);
+  var t = Store.redo(curSection); if(!t) return;
+  headSetUI(t.mode, t.item, t.idx, "redo", t.start);
+  landTo(t.mode, t.item, t.idx);
 });
 $("recenterBtn").addEventListener("click", function(){
   var h = state.head, e = findEntry(h.kind, h.id);
@@ -1649,12 +1851,12 @@ function applyAppr(){
   $("appIcoAuto").style.display = state.appr === "auto" ? "" : "none";
   $("appIcoNight").style.display = state.appr === "night" ? "" : "none";
   $("apprSeg").querySelectorAll("button").forEach(function(b){ b.classList.toggle("active", b.dataset.v === state.appr); });
-  saveJSON("gr5-appr", state.appr);
+  Store.prefSet("appearance", state.appr);
 }
 function applyLayout(){
   document.body.classList.toggle("para", state.layout === "para");
   $("layoutSeg").querySelectorAll("button").forEach(function(b){ b.classList.toggle("active", b.dataset.v === state.layout); });
-  saveJSON("gr5-layout", state.layout);
+  Store.prefSet("layout", state.layout);
 }
 
 /* ---------- sheets ---------- */
@@ -1689,8 +1891,8 @@ $("appBtn").addEventListener("click", function(){
 });
 $("apprSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ state.appr = b.dataset.v; applyAppr(); }); });
 $("layoutSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ state.layout = b.dataset.v; applyLayout(); }); });
-$("fontDown").addEventListener("click", function(){ if(state.fsIdx > 0){ state.fsIdx--; saveJSON("gr5-fs", state.fsIdx); applyFs(); } });
-$("fontUp").addEventListener("click", function(){ if(state.fsIdx < FONT_SIZES.length - 1){ state.fsIdx++; saveJSON("gr5-fs", state.fsIdx); applyFs(); } });
+$("fontDown").addEventListener("click", function(){ if(state.fsIdx > 0){ state.fsIdx--; Store.prefSet("fontsize", state.fsIdx); applyFs(); } });
+$("fontUp").addEventListener("click", function(){ if(state.fsIdx < FONT_SIZES.length - 1){ state.fsIdx++; Store.prefSet("fontsize", state.fsIdx); applyFs(); } });
 function doJump(){
   var v = parseInt($("angInput").value, 10);
   if(!v || v < 1 || v > 1430){ $("jumpStatus").textContent = "Enter an Ang between 1 and 1430."; return; }
@@ -1952,9 +2154,9 @@ var MC = {
   startOffset: 0,        // media seconds at the last (re)start
   startedAt: 0,          // clock reading at the last (re)start
   soundingRate: 1,       // rate of the buffer actually sounding (1 = direct)
-  rate: loadJSON("gr5-speed", 1),
-  follow: loadJSON("gr5-follow", "off"),       // off | sentence | word
-  autoScroll: loadJSON("gr5-autoscroll", true),
+  rate: Store.prefs().speed,
+  follow: Store.prefs().follow,       // off | sentence | word
+  autoScroll: Store.prefs().autoscroll,
   manualHold: false,
   ctx: null, buf: null, src: null,
   rendition: null, renditionRate: 1, renderToken: 0,
@@ -1998,8 +2200,7 @@ function mcSetHead(l, scrollIt){
   if(!MC.item || l < 0) return;
   var it = MC.item;
   if(state.head.kind !== it.kind || state.head.id !== it.id || state.head.l !== l){
-    state.head = { kind: it.kind, id: it.id, l: l };
-    saveJSON("gr5-head", state.head);
+    headSetUI(it.kind, it.id, l, "follow", (MC.lines[l] && MC.lines[l].start != null) ? MC.lines[l].start : null);
   }
   var e = findEntry(it.kind, it.id);
   if(e && !e.spacer){
@@ -2180,8 +2381,7 @@ function mcEnded(){
   }
 }
 function mcSetHeadTo(kind, id){
-  state.head = { kind: kind, id: id, l: 0 };
-  saveJSON("gr5-head", state.head);
+  headSetUI(kind, id, 0, "follow");
   viewPos = { kind: kind, id: id };
   paintChrome();
 }
@@ -2241,7 +2441,7 @@ function mcRenderRendition(){
   setTimeout(slice, 0);
 }
 function mcSetRate(r){
-  MC.rate = r; saveJSON("gr5-speed", r);
+  MC.rate = r; Store.prefSet("speed", r);
   if(MC.transport === "el"){ audioEl.playbackRate = r; audioEl.preservesPitch = true; return; }
   if(r === 1){
     MC.renderToken++;
@@ -2287,7 +2487,7 @@ $("nextSec").addEventListener("click", function(){ mcStepLine(1); });
 $("speed").addEventListener("change", function(){ mcSetRate(parseFloat($("speed").value)); });
 $("speed").value = String(MC.rate);
 $("autoScrollBtn").addEventListener("click", function(){
-  MC.autoScroll = !MC.autoScroll; saveJSON("gr5-autoscroll", MC.autoScroll);
+  MC.autoScroll = !MC.autoScroll; Store.prefSet("autoscroll", MC.autoScroll);
   $("autoScrollBtn").classList.toggle("active", MC.autoScroll);
   $("autoScrollBtn").setAttribute("aria-pressed", String(MC.autoScroll));
 });
@@ -2301,7 +2501,7 @@ audioEl.addEventListener("pause", function(){ if(MC.transport === "el" && MC.mod
 if($("followSeg")) $("followSeg").querySelectorAll("button").forEach(function(b){
   b.classList.toggle("active", b.dataset.v === MC.follow);
   b.addEventListener("click", function(){
-    MC.follow = b.dataset.v; saveJSON("gr5-follow", MC.follow);
+    MC.follow = b.dataset.v; Store.prefSet("follow", MC.follow);
     $("followSeg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("active", x === b); });
     if(MC.follow !== "word") mcPaintWord(-1, -1);
   });
@@ -2319,8 +2519,7 @@ streamEl.addEventListener("dblclick", function(ev){
   var kind = sec.dataset.kind, id = kind === "ang" ? +sec.dataset.id : sec.dataset.id, l = +lineEl.dataset.l;
   MC.manualHold = false;
   if(!MC.item || MC.item.kind !== kind || MC.item.id !== id || MC.mode === "empty" || MC.mode === "failed"){
-    mcSetHead(l, false);
-    state.head = { kind: kind, id: id, l: l }; saveJSON("gr5-head", state.head);
+    headSetUI(kind, id, l, "tap");
     mcLoad(kind, id, l, true);
     return;
   }
@@ -2394,8 +2593,8 @@ applyFs(); applyAppr(); applyLayout();
   var qs = new URLSearchParams(location.search);
   var ang = parseInt(qs.get("ang"), 10), bani = qs.get("bani"), line = parseInt(qs.get("line"), 10);
   if(isNaN(line) || line < 0) line = 0;   /* deep-link lines are 0-based, the search project's own contract */
-  if(ang >= 1 && ang <= 1430){ landTo("ang", ang, line); history.replaceState(null, "", location.pathname); return; }
-  if(bani && baniById(bani)){ landTo("bani", bani, line); history.replaceState(null, "", location.pathname); return; }
+  if(ang >= 1 && ang <= 1430){ headSetUI("ang", ang, line, "jump"); landTo("ang", ang, line); history.replaceState(null, "", location.pathname); return; }
+  if(bani && baniById(bani)){ headSetUI("bani", bani, line, "jump"); landTo("bani", bani, line); history.replaceState(null, "", location.pathname); return; }
   landTo(state.head.kind, state.head.id, state.head.l);
 })();
 
