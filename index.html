@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- reader-build:v5.6.1 -->
+<!-- reader-build:v5.6.2 -->
 <html lang="pa">
 <head>
 <meta charset="utf-8" />
@@ -1329,6 +1329,15 @@
    hide/show: a change-only class toggle on a direction verdict, from a
    handler that reads scrollY only (zero layout reads). A handler opts
    into that exception explicitly via window.__settleExempt(fn).
+   (scroll-fix2, 2026-11-30: a handler that ALREADY self-governs —
+   its own rAF throttle or its own debounce, the Nov 25 baseline's
+   three scroll handlers — also opts out via __settleExempt. The
+   gate stacked a second, synchronised debounce on top of theirs,
+   which (a) fired every derived update in one bundle at the
+   stop/reversal moment and (b) starved the Recenter verdict for
+   as long as a slow scroll kept resetting the gate's timer. The
+   gate remains the law for any registrant that does NOT
+   self-govern; the baseline's handlers keep their own spread.)
    This gate is the mechanism, and it is built so a registration
    cannot slip past it: it wraps "scroll" listeners on BOTH window and
    document (a document listener would otherwise receive every scroll
@@ -2608,10 +2617,17 @@
     }
   }
   var savePlaceTimer = null;
-  window.addEventListener("scroll", function(){
+  /* settle-gate exempt (scroll-fix2, 2026-11-30): this handler is
+     self-governed — its whole per-event cost is resetting its own
+     350 ms debounce, exactly as in the Nov 25 baseline (3042064),
+     which has no gate and does not stutter. Routing it through the
+     gate stacked the gate's 300 ms on top of its own debounce and
+     synchronised its firing into the settle bundle (the cliff the
+     reader feels when he stops and comes back). Baseline restored. */
+  window.addEventListener("scroll", window.__settleExempt(function(){
     if(pendingRestore) return;
     clearTimeout(savePlaceTimer); savePlaceTimer = setTimeout(savePlace, 350);
-  }, {passive:true});
+  }), {passive:true});
   /* what the exit saves actually wrote, logged (2026-11-29): the
      pagehide place write was the overwrite that hid the Ang 200/9
      bug — a view place silently replaced the head-derived place in
@@ -2808,10 +2824,23 @@
   }
   $("angIsland").addEventListener("click", function(){ islandHide(); openAngPop(); });
   var viewTick = false;
-  window.addEventListener("scroll", function(){
+  /* settle-gate exempt (scroll-fix2, 2026-11-30): this handler is
+     self-governed by its own rAF throttle (viewTick) — one
+     updateRecenter + trackView per frame, spread across the
+     gesture, exactly as in the Nov 25 baseline (3042064), which
+     does not stutter. Through the gate it was deferred whole to
+     300 ms after the last scroll event, which (a) fired the entire
+     derived bundle in one task at the stop/reversal moment — the
+     settle cliff — and (b) STARVED the Recenter verdict during a
+     slow continuous return scroll (events keep resetting the
+     gate's timer, so the verdict never ran and the pill stayed
+     hidden until a full stop). paintNightFalloff's own spec in
+     this file has updateRecenter running "every scroll frame".
+     Baseline restored: the verdict is live while he scrolls. */
+  window.addEventListener("scroll", window.__settleExempt(function(){
     if(viewTick) return; viewTick = true;
     requestAnimationFrame(function(){ viewTick = false; updateRecenter(); trackView(); });
-  }, {passive:true});
+  }), {passive:true});
   /* the item on screen, read at the 35% anchor the spoken line parks at;
      falls back to the nearest section when the anchor sits in a gap */
   function viewAngNow(){
@@ -3409,10 +3438,15 @@
     if(!ln) return;
     viewMark = { li: Number(ln.getAttribute("data-li")), top: ln.getBoundingClientRect().top, token: state.loadToken };
   }
-  window.addEventListener("scroll", function(){
+  /* settle-gate exempt (scroll-fix2, 2026-11-30): self-governed by
+     its own 120 ms debounce; per-event cost is a timer reset. The
+     gate stacked +300 ms onto the mark's sampling, so the mark a
+     settle restores could be sampled long after the reader stopped
+     (see the savePlace exemption above — same construction). */
+  window.addEventListener("scroll", window.__settleExempt(function(){
     if(!manualHold) return;
     clearTimeout(viewMarkTimer); viewMarkTimer = setTimeout(noteViewMark, 120);
-  }, {passive:true});
+  }), {passive:true});
   function restoreViewMark(){
     if(!viewMark || viewMark.token !== state.loadToken) return;
     var el = contentEl.querySelector('.line[data-li="' + viewMark.li + '"]');
@@ -4958,7 +4992,12 @@
          separators and all — not a sum of offsetHeights (which drops
          margins and drifted every landing) */
       compensateScroll(anchorEl.getBoundingClientRect().top - anchorTopBefore);
-      lockRecheck();
+      /* no lockRecheck here (scroll-fix2, 2026-11-30): the Nov 25
+         baseline (3042064) has no lock machinery at all; the call
+         was added after it and can answer a geometry shift with a
+         scrollTo while the reader is scrolling back — a fight,
+         felt as stutter. Baseline construction restored (the
+         settle lock still runs from settleLayout itself). */
       observeTail(); pruneStream();
     })
     .catch(function(){ state.prepending = false; streamFetchFailed("the earlier Angs"); });
@@ -5023,17 +5062,32 @@
        scans rects or swaps sections into spacers mid-gesture; the
        1.5s tick simply retries once the scroll has settled. */
     if(window.__lastScrollAt && Date.now() - window.__lastScrollAt < 400) return;
+    /* §10.11's DOM-count guard, at the door (scroll-fix2,
+       2026-11-30): a stream holding no more than the keep window
+       (8 rendered) has nothing to prune — leave BEFORE the
+       viewportAng() full rect scan, not after it. The v5.6.1
+       early-out above deferred every tick that landed near a
+       gesture, so the scan + ALL pending swaps landed together on
+       the first tick at rest — precisely the stop/reverse moment
+       the reader then scrolls back through, and every swap made a
+       spacer he must rehydrate on the way back. A short scroll
+       (down a bit, back up) now creates no spacers at all. */
+    var rend = renderedAngs();
+    if(rend.length <= 8) return;
     var keep = {};
     if(state.ang) keep[state.ang] = true;
     var va = viewportAng(); if(va) keep[va] = true;
-    var rend = renderedAngs();
-    rend.forEach(function(a){
-      if(keep[a]) return;
+    /* one swap per call (scroll-fix2): the 1.5 s heartbeat clears
+       the rest over successive ticks while idle; a single call
+       never eats a multi-section swap burst at rest. */
+    for(var pi = 0; pi < rend.length; pi++){
+      var a = rend[pi];
+      if(keep[a]) continue;
       var dist = Math.min.apply(null, Object.keys(keep).map(function(k){ return Math.abs(a - Number(k)); }));
-      if(dist <= 2 && rend.length <= 8) return;
+      if(dist <= 2) continue;
       var sec = contentEl.querySelector('section[data-ang="' + a + '"]');
       var sep = document.getElementById("ang-sep-" + a);
-      if(!sec) return;
+      if(!sec) continue;
       var sr = sec.getBoundingClientRect();
       var h = sep ? (sr.bottom - sep.getBoundingClientRect().top) : (sr.height + 42);
       state.angHeight[a] = h;
@@ -5043,8 +5097,8 @@
       if(sep){ sep.replaceWith(spacer); } else { sec.replaceWith(spacer); }
       if(sep && sec.parentNode) sec.remove();
       spacerObserver.observe(spacer);
-      rend = renderedAngs();
-    });
+      break;
+    }
   }
   function rehydrateSpacer(spacer){
     var a = Number(spacer.getAttribute("data-ang"));
@@ -5056,10 +5110,34 @@
       buildLinesInnerAt(lines, a) + '</section>';
     spacer.replaceWith.apply(spacer, Array.prototype.slice.call(wrap.childNodes));
     observeTail();
-    lockRecheck();   /* a rebuilt section can shift everything below it (its cached spacer height was measured at older geometry) — if a layout settle just placed the head, the lock re-checks it (see settleLayout) */
+    /* no lockRecheck here (scroll-fix2, 2026-11-30): the baseline
+       (3042064) rehydrates with observeTail only. The added call
+       could placeActiveAtAnchor() — a scrollTo — in answer to the
+       very geometry shift the rebuild caused, mid-return-scroll. */
+  }
+  /* Incremental rehydration (scroll-fix2, 2026-11-30): the
+     observer used to rebuild EVERY intersecting spacer inside one
+     callback — after a far, fast scroll the 200% band delivers a
+     fistful of spacers at once on the way back, and each rebuild
+     is a whole section of innerHTML, so the return scroll ate
+     them as one long task after another. The queue pump rebuilds
+     ONE section per frame; the rest wait their turn a frame apart,
+     so returning stays a scroll, not a rebuild queue draining
+     through the gesture. */
+  var rehydQueue = [], rehydPumpOn = false;
+  function queueRehydrate(spacer){
+    if(rehydQueue.indexOf(spacer) < 0) rehydQueue.push(spacer);
+    if(rehydPumpOn) return; rehydPumpOn = true;
+    var step = function(){
+      var sp = rehydQueue.shift();
+      if(sp && sp.parentNode) rehydrateSpacer(sp);
+      if(rehydQueue.length) requestAnimationFrame(step);
+      else rehydPumpOn = false;
+    };
+    requestAnimationFrame(step);
   }
   var spacerObserver = ("IntersectionObserver" in window) ? new IntersectionObserver(function(entries){
-    entries.forEach(function(e){ if(e.isIntersecting) rehydrateSpacer(e.target); });
+    entries.forEach(function(e){ if(e.isIntersecting) queueRehydrate(e.target); });
   }, {rootMargin: "200% 0px 200% 0px"}) : {observe:function(){}, unobserve:function(){}, disconnect:function(){}};
   var tailObserver = ("IntersectionObserver" in window) ? new IntersectionObserver(function(entries){
     if(!entries.some(function(e){ return e.isIntersecting; })) return;
@@ -5206,7 +5284,7 @@
       }
       state.streamBanis.unshift(id);
       compensateScroll(anchorEl.getBoundingClientRect().top - anchorTopBefore);
-      lockRecheck();
+      /* no lockRecheck here (scroll-fix2) — see prependAng */
       observeBaniTail(); pruneBaniStream();
     })
     .catch(function(){ state.prependingBani = false; });
@@ -5221,15 +5299,18 @@
     var rend = renderedBanis();
     if(rend.length <= 2) return;
     var audioIdx = state.streamBanis.indexOf(state.id);
-    rend.forEach(function(id){
+    /* one swap per call, as in pruneStream (scroll-fix2): the
+       heartbeat clears the rest over successive ticks while idle */
+    for(var pi = 0; pi < rend.length; pi++){
+      var id = rend[pi];
       var idx = state.streamBanis.indexOf(id);
-      if(Math.abs(idx - audioIdx) <= 1) return;
+      if(Math.abs(idx - audioIdx) <= 1) continue;
       var sec = contentEl.querySelector('section.stream-sec[data-bani="' + id + '"]');
       var sep = document.getElementById("bani-sep-" + id);
-      if(!sec) return;
+      if(!sec) continue;
       var sr = sec.getBoundingClientRect();
       var mid = window.innerHeight / 2;
-      if(sr.top <= mid && sr.bottom >= mid) return; /* reader is looking at it */
+      if(sr.top <= mid && sr.bottom >= mid) continue; /* reader is looking at it */
       var h = sep ? (sr.bottom - sep.getBoundingClientRect().top) : (sr.height + 42);
       state.baniHeight[id] = h;
       var spacer = document.createElement("div");
@@ -5238,8 +5319,8 @@
       if(sep){ sep.replaceWith(spacer); } else { sec.replaceWith(spacer); }
       if(sep && sec.parentNode) sec.remove();
       baniSpacerObserver.observe(spacer);
-      rend = renderedBanis();
-    });
+      break;
+    }
   }
   function rehydrateBaniSpacer(spacer){
     var id = spacer.getAttribute("data-bani");
@@ -5250,10 +5331,23 @@
     wrap.innerHTML = sepBaniHTML(b) + '<section class="section stream-sec" data-bani="' + id + '">' + buildBaniInnerAt(groups, id) + '</section>';
     spacer.replaceWith.apply(spacer, Array.prototype.slice.call(wrap.childNodes));
     observeBaniTail();
-    lockRecheck();   /* same duty as the Ang stream's rehydration: a rebuilt Bani can shift the head after a settle placed it */
+    /* no lockRecheck here (scroll-fix2) — see rehydrateSpacer */
+  }
+  /* Incremental rehydration, Bani stream — see queueRehydrate */
+  var rehydBaniQueue = [], rehydBaniPumpOn = false;
+  function queueRehydrateBani(spacer){
+    if(rehydBaniQueue.indexOf(spacer) < 0) rehydBaniQueue.push(spacer);
+    if(rehydBaniPumpOn) return; rehydBaniPumpOn = true;
+    var step = function(){
+      var sp = rehydBaniQueue.shift();
+      if(sp && sp.parentNode) rehydrateBaniSpacer(sp);
+      if(rehydBaniQueue.length) requestAnimationFrame(step);
+      else rehydBaniPumpOn = false;
+    };
+    requestAnimationFrame(step);
   }
   var baniSpacerObserver = ("IntersectionObserver" in window) ? new IntersectionObserver(function(entries){
-    entries.forEach(function(e){ if(e.isIntersecting) rehydrateBaniSpacer(e.target); });
+    entries.forEach(function(e){ if(e.isIntersecting) queueRehydrateBani(e.target); });
   }, {rootMargin: "200% 0px 200% 0px"}) : {observe:function(){}, unobserve:function(){}, disconnect:function(){}};
   var baniTailObserver = ("IntersectionObserver" in window) ? new IntersectionObserver(function(entries){
     if(!entries.some(function(e){ return e.isIntersecting; })) return;
@@ -7931,7 +8025,7 @@
        (throttled) the page fetches its own URL bypassing cache and
        compares. A mismatch never forces a reload mid-reading — it
        names itself in the Account note so the reader refreshes. */
-    var BUILD = "v5.6.1", buildCheckedAt = 0, updShown = false;
+    var BUILD = "v5.6.2", buildCheckedAt = 0, updShown = false;
     try{ rlog("info", "app.build", { build: BUILD, sid: RLOG_SID }); }catch(e){}   /* the build token belongs in every session's log: a stale cached build caused losses before and was invisible in exports */
     function checkBuild(){
       /* B14: freshness matters MOST for signed-out readers (the
@@ -8349,7 +8443,7 @@
    the V5 ReaderStore (design §1) and the V5 SyncEngine (§2/§5), copied
    verbatim from gurbani-reader-v5 main, plus the bridge that maps the
    original app's place records onto Store sections. BUILD v5.6. */
-var BUILD = "v5.6.1";
+var BUILD = "v5.6.2";
 function $(id){ return document.getElementById(id); }
 function loadJSON(key, fb){ try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } }
 function saveJSON(key, v){ try { localStorage.setItem(key, JSON.stringify(v)); } catch(e){} }
