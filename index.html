@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- reader-build:v5.6 -->
+<!-- reader-build:v5.6.1 -->
 <html lang="pa">
 <head>
 <meta charset="utf-8" />
@@ -1317,31 +1317,39 @@
 <script src="search-transliterate.js?v=20251125-2"></script>
 <script src="search-matcher.js?v=20251125-2"></script>
 <script>
-/* ===== V5 SCROLL MODEL — the settle gate (engine transplant, 2026-11-30) =====
-   The owner's one main issue with this app is scroll stutter, and its
-   cause sits in this file: four window scroll handlers, one of which
-   runs a getBoundingClientRect scan over every section on EVERY
-   animation frame of a fling (plus Recenter/trackView work per frame).
-   The V5 engine's scroll model is the opposite construction: during a
-   scroll, NOTHING runs — no layout reads, no storage writes, the head
-   never moves; all scroll-driven work happens once, on settle.
-   This gate lands that model under this app's own scroll container and
-   markup, without touching its UI: every window "scroll" listener the
-   app registers is wrapped so the handler is invoked exactly once,
-   220ms after the last scroll event (the V5 settle), instead of per
-   event / per frame. The handlers themselves, and everything they do
-   (bars, Recenter, view tracking, place saving), are the app's own —
-   they simply run at settle, never during the fling. */
+/* ===== V5 SCROLL MODEL — the settle gate (engine transplant, 2026-11-30;
+   corrected to design §10.10, 2026-11-30) =====
+   Design §10.10 is the whole scroll law for this app: manual scroll is
+   the platform scrolling a flowing document; the app does NO per-frame
+   work. The scroll handler only notes that scrolling happened and
+   (re)arms the settle point; every derived update (the viewed-item
+   scan, the Recenter verdict, the night veil, place saving) runs once,
+   on settle — ≥ 300 ms of scroll stillness — or on a section crossing.
+   The ONE scroll-driven paint the design allows is the bars'
+   hide/show: a change-only class toggle on a direction verdict, from a
+   handler that reads scrollY only (zero layout reads). A handler opts
+   into that exception explicitly via window.__settleExempt(fn).
+   This gate is the mechanism, and it is built so a registration
+   cannot slip past it: it wraps "scroll" listeners on BOTH window and
+   document (a document listener would otherwise receive every scroll
+   event ungated), whoever registers them, whenever they register.
+   The gate also keeps the design's note: its own immediate passive
+   listener does nothing but stamp window.__lastScrollAt — the record
+   the stream-prune guard (§10.11) reads to stay out of a gesture. */
 (function(){
   var proto = EventTarget.prototype, origAdd = proto.addEventListener, origRem = proto.removeEventListener;
   var wrapped = (typeof Map !== "undefined") ? new Map() : null;
+  window.__lastScrollAt = 0;
+  origAdd.call(window, "scroll", function(){ window.__lastScrollAt = Date.now(); }, {passive:true});
+  window.__settleExempt = function(fn){ fn.__scrollImmediate = true; return fn; };
+  function gated(target){ return target === window || target === document; }
   proto.addEventListener = function(type, fn, opts){
-    if(this === window && type === "scroll" && typeof fn === "function"){
-      var timer = null, lastEvt = null;
+    if(gated(this) && type === "scroll" && typeof fn === "function" && !fn.__scrollImmediate){
+      var self = this, timer = null, lastEvt = null;
       var w = function(evt){
         lastEvt = evt || lastEvt;
         if(timer) clearTimeout(timer);
-        timer = setTimeout(function(){ timer = null; try{ fn.call(window, lastEvt); }catch(e){} }, 220);
+        timer = setTimeout(function(){ timer = null; try{ fn.call(self, lastEvt); }catch(e){} }, 300);
       };
       if(wrapped) wrapped.set(fn, w);
       return origAdd.call(this, type, w, opts);
@@ -1349,7 +1357,7 @@
     return origAdd.call(this, type, fn, opts);
   };
   proto.removeEventListener = function(type, fn, opts){
-    if(this === window && type === "scroll" && wrapped && wrapped.has(fn)) return origRem.call(this, type, wrapped.get(fn), opts);
+    if(gated(this) && type === "scroll" && wrapped && wrapped.has(fn)) return origRem.call(this, type, wrapped.get(fn), opts);
     return origRem.call(this, type, fn, opts);
   };
 })();
@@ -4070,7 +4078,11 @@
   }
   $("orbBtn").addEventListener("click", function(){ quickLatched = false; hideOrb(); showBars(); });
   function hideBars(){ if(sheet.classList.contains("open")) return; document.body.classList.add("bars-hidden"); }
-  window.addEventListener("scroll", function(){
+  /* §10.10's one allowed scroll-driven paint: the bars' hide/show is a
+     change-only class toggle on a direction verdict, and this handler
+     reads window.scrollY only — no layout reads, no DOM scans — so it
+     is exempt from the settle gate and runs on scroll, as designed. */
+  window.addEventListener("scroll", window.__settleExempt(function(){
     var y = window.scrollY;
     if(autoScrolling){ lastY = y; return; }
     if(Date.now() < resizeSettleUntil){ lastY = y; return; } /* a resize is not a scroll gesture — bars keep their state */
@@ -4088,7 +4100,7 @@
       }
     }
     lastY = y;
-  }, {passive:true});
+  }), {passive:true});
   /* C18: these global listeners decide "the reader took the page by
      hand" — they must not fire for interaction with CONTROLS: a
      wheel over the sheet, a touch-drag starting on the player, or
@@ -5007,6 +5019,10 @@
   }
   function pruneStream(){
     if(state.mode !== "ang") return;
+    /* §10.10/§10.11: prune is a heartbeat that early-outs — it never
+       scans rects or swaps sections into spacers mid-gesture; the
+       1.5s tick simply retries once the scroll has settled. */
+    if(window.__lastScrollAt && Date.now() - window.__lastScrollAt < 400) return;
     var keep = {};
     if(state.ang) keep[state.ang] = true;
     var va = viewportAng(); if(va) keep[va] = true;
@@ -5200,6 +5216,8 @@
   }
   function pruneBaniStream(){
     if(state.mode !== "bani") return;
+    /* §10.10/§10.11 early-out, same as pruneStream: no mid-gesture work */
+    if(window.__lastScrollAt && Date.now() - window.__lastScrollAt < 400) return;
     var rend = renderedBanis();
     if(rend.length <= 2) return;
     var audioIdx = state.streamBanis.indexOf(state.id);
@@ -7913,7 +7931,7 @@
        (throttled) the page fetches its own URL bypassing cache and
        compares. A mismatch never forces a reload mid-reading — it
        names itself in the Account note so the reader refreshes. */
-    var BUILD = "v5.6", buildCheckedAt = 0, updShown = false;
+    var BUILD = "v5.6.1", buildCheckedAt = 0, updShown = false;
     try{ rlog("info", "app.build", { build: BUILD, sid: RLOG_SID }); }catch(e){}   /* the build token belongs in every session's log: a stale cached build caused losses before and was invisible in exports */
     function checkBuild(){
       /* B14: freshness matters MOST for signed-out readers (the
@@ -7924,7 +7942,7 @@
       buildCheckedAt = now;
       try{
         fetch(location.href.split("#")[0], { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){
-          var m = /reader-build:([a-z0-9-]+)/.exec(t || "");
+          var m = /reader-build:([a-z0-9.-]+)/.exec(t || "");
           if(m && m[1] !== BUILD){
             setNote("A newer Reader version is ready — refresh this page to update.");
             /* S8 + Gemini §5: the notice leaves the closed sheet —
@@ -8331,7 +8349,7 @@
    the V5 ReaderStore (design §1) and the V5 SyncEngine (§2/§5), copied
    verbatim from gurbani-reader-v5 main, plus the bridge that maps the
    original app's place records onto Store sections. BUILD v5.6. */
-var BUILD = "v5.6";
+var BUILD = "v5.6.1";
 function $(id){ return document.getElementById(id); }
 function loadJSON(key, fb){ try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } }
 function saveJSON(key, v){ try { localStorage.setItem(key, JSON.stringify(v)); } catch(e){} }
