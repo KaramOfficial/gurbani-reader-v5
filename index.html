@@ -980,21 +980,63 @@
     .quick{flex-direction:row;align-items:center}
   }
 
-  /* ---------- V5.2 quick-build supplement ---------- */
-  main{padding-top:calc(112px + env(safe-area-inset-top));padding-bottom:120px}
+  /* ---------- quick-build supplement ---------- */
+  main{padding-top:calc(66px + env(safe-area-inset-top));padding-bottom:120px}
+  @media (orientation:landscape){ main{padding-top:calc(112px + env(safe-area-inset-top))} }
   .sentinel{height:1px}
   .spacer{display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:"Noto Serif Gurmukhi",serif;font-size:15px}
   .sec-head{font-family:"Noto Serif Gurmukhi",serif;text-align:center;color:var(--accent-strong);font-weight:700;font-size:19px;margin:30px 0 14px}
-  .ang-unit{opacity:1;transform:translate(-50%,0);pointer-events:auto;top:calc(116px + env(safe-area-inset-top))}
+  .ang-unit{opacity:1;transform:translate(-50%,0);pointer-events:auto;top:calc(64px + env(safe-area-inset-top))}
+  body.bars-hidden .ang-unit{top:calc(10px + env(safe-area-inset-top))}
   .ang-unit button{pointer-events:auto}
   .lib-item{display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:12px 13px;border:1px solid var(--hairline);border-radius:14px;background:var(--bg);margin-top:8px;font-family:"Noto Serif Gurmukhi",serif;font-size:16.5px;color:var(--ink);cursor:pointer}
   .lib-item:active{background:var(--accent-soft)}
   .lib-label{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 2px 2px}
-  .search-hit{text-align:left;width:100%;cursor:pointer}
   .line.focus-flash{animation:focusFlash 1.8s ease-out}
   @keyframes focusFlash{0%{background:var(--accent-soft)}100%{background:var(--line-hl)}}
   #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:90;max-width:88vw;text-align:center}
   #toast.on{opacity:1;transform:translate(-50%,0)}
+  /* ---------- pankti search project's own UI, scoped to the sheet ---------- */
+  #searchSheet{--accent-ink:var(--paper)}
+  #searchSheet .vmaj{color:#A0728E}
+  #searchSheet .vmin{color:#C9A634}
+#searchSheet .status{
+#searchSheet .status[aria-live]{}
+#searchSheet #micBtn{
+#searchSheet #micBtn svg{width:52px;height:52px;fill:currentColor}
+#searchSheet #micBtn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#searchSheet #micBtn:disabled{opacity:.45;cursor:default;box-shadow:none}
+#searchSheet #micBtn.listening{animation:pulse 1.4s ease-in-out infinite;background:#a02c22}
+#searchSheet #micBtn.listening{animation:none}
+#searchSheet .mic-hint{margin-top:12px;font-size:15px;color:var(--muted);text-align:center;min-height:22px}
+#searchSheet .search-row{display:flex;gap:8px}
+#searchSheet .heard{
+#searchSheet .heard.show{display:block}
+#searchSheet .heard .label{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+#searchSheet .heard .text{font-size:18px;margin-top:4px;overflow-wrap:break-word}
+#searchSheet .heard .text .interim{color:var(--muted)}
+#searchSheet .lowconf{
+#searchSheet .lowconf.show{display:block}
+#searchSheet .noresults{display:none;margin-top:18px;text-align:center;color:var(--muted);font-size:15px;line-height:1.5;padding:8px}
+#searchSheet .noresults.show{display:block}
+#searchSheet .more-btn{
+#searchSheet .more-btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#searchSheet .card{
+#searchSheet .card:active{background:#fdf9f2}
+#searchSheet .card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#searchSheet .pankti{
+#searchSheet .pankti .vmaj{color:var(--major)}
+#searchSheet .pankti .vmin{color:var(--minor)}
+#searchSheet .meta{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+#searchSheet .angs-note{font-size:13px;color:var(--muted)}
+#searchSheet .dots{margin-left:auto;font-size:13px;letter-spacing:2px;color:var(--accent);white-space:nowrap}
+#searchSheet .dots .off{color:var(--line)}
+#searchSheet .open-hint{font-size:13px;color:var(--muted)}
+#searchSheet progress{width:100%;max-width:460px;height:6px;appearance:none}
+#searchSheet progress::-webkit-progress-bar{background:var(--line);border-radius:3px}
+#searchSheet progress::-webkit-progress-value{background:var(--accent);border-radius:3px}
+#searchSheet .loadbar{display:none;justify-content:center;margin-top:8px}
+#searchSheet .loadbar.show{display:flex}
 
 </style>
 </head>
@@ -1008,7 +1050,7 @@
         <p id="brandSub">ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ</p>
       </div>
     </div>
-    <button class="fbtn" id="searchBtn" aria-label="Search a pankti" title="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.7 16.7"/></svg></button>
+    <button class="fbtn" id="searchOpen" aria-label="Search a pankti" title="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.7 16.7"/></svg></button>
     <button class="fbtn" id="appBtn" aria-label="Appearance" title="Appearance"><svg id="appIcoDay" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg id="appIcoAuto" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg><svg id="appIcoNight" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
     <button class="fbtn" id="libraryBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu" title="Menu">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
@@ -1068,20 +1110,33 @@
 <section class="sheet search-sheet" id="searchSheet" aria-label="Search a pankti">
   <div class="sheet-in">
     <div class="sheet-head">
-      <h2>Search</h2>
+      <h2>ਪੰਕਤੀ ਖੋਜ</h2>
       <button class="sheet-close" id="searchClose" aria-label="Close search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
       </button>
     </div>
-    <div class="search-row">
-      <input id="searchInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="Type a line — English or ਪੰਜਾਬੀ" aria-label="Type a line to search">
-      <button class="search-mic" id="searchMic" aria-label="Recite a pankti">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    <div class="status" id="status" role="status" aria-live="polite">Loading the search index…</div>
+    <div class="loadbar" id="loadbar"><progress id="loadprog" max="100" value="10" aria-label="Loading index"></progress></div>
+    <div class="mic-zone">
+      <button id="micBtn" type="button" aria-label="Tap and recite a pankti" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm7-3a7 7 0 0 1-13.7 1.6l1.5.4A5.5 5.5 0 0 0 17.5 12h1.5zm-6.5 5.1V20h3v2h-7v-2h3v-2.9A7 7 0 0 1 5 12H6.5a5.5 5.5 0 0 0 5 5.1z" transform="translate(0,-1)"/></svg>
       </button>
+      <div class="mic-hint" id="micHint">Tap and recite a pankti</div>
     </div>
-    <p class="search-status" id="searchStatus">Type a few words, or tap the mic and recite.</p>
-    <div class="search-results" id="searchResults"></div>
+    <div class="divider" aria-hidden="true">or type / paste</div>
+    <form class="search-row" id="searchForm" role="search">
+      <input id="queryInput" type="text" lang="pa" autocomplete="off" autocapitalize="off"
+             placeholder="ਪੰਕਤੀ ਇੱਥੇ ਲਿਖੋ…" aria-label="Type or paste a pankti">
+      <button id="searchBtn" type="submit" disabled>Search</button>
+    </form>
+    <div class="heard" id="heardBox">
+      <div class="label">Heard</div>
+      <div class="text" id="heardText"></div>
+    </div>
+    <div class="lowconf" id="lowconf" role="note"></div>
+    <div class="noresults" id="noresults">No close match found.<br>Try reciting a few more words of the line, or check the words above and search again.</div>
+    <div id="results" aria-label="Search results"></div>
+    <button id="moreBtn" class="more-btn" type="button" style="display:none">Show 5 more</button>
   </div>
 </section>
 
@@ -1307,6 +1362,7 @@ $("sheetClose").addEventListener("click", closeSheets);
 $("jumpClose").addEventListener("click", closeSheets);
 $("searchClose").addEventListener("click", closeSheets);
 $("libraryBtn").addEventListener("click", function(){ openSheet($("sheet")); });
+$("searchOpen").addEventListener("click", function(){ openSheet($("searchSheet")); });
 $("pagerCur").addEventListener("click", function(){ if(state.place.kind === "ang"){ openSheet($("jumpSheet")); setTimeout(function(){ $("angInput").focus(); }, 250); } else openSheet($("sheet")); });
 $("angIsland").addEventListener("click", function(){ if(state.place.kind === "ang"){ openSheet($("jumpSheet")); } else openSheet($("sheet")); });
 $("sggsRow").addEventListener("click", function(){ closeSheets(); openSheet($("jumpSheet")); });
@@ -1388,202 +1444,380 @@ function onSettle(){
   }
 }
 
-/* ---------- search: the original Reader's module, verbatim ----------
-   (from the shipped Reader build; only the two landing calls and the
-   sheet open/close were mapped onto this build's stream.) */
-function paNum(n){ return String(n).replace(/\d/g, function(d){ return "\u0A66\u0A67\u0A68\u0A69\u0A6A\u0A6B\u0A6C\u0A6D\u0A6E\u0A6F"[+d]; }); }
-function rlog(){}
-(function(){
-    var VS_BASE = "https://karamofficial.github.io/gurbani-voice-search/data/";
-    var sheetEl = $("searchSheet"), input = $("searchInput"), micBtn = $("searchMic"),
-        statusEl = $("searchStatus"), resultsEl = $("searchResults");
-    if(!sheetEl || !input) return;
-    var matcher = null, panktis = [], shardRanges = [], shardLoaded = {}, shardPromises = {}, initPromise = null;
-
-    function setStatus(msg){ statusEl.textContent = msg || ""; }
-    function fetchJSON(url){ return fetch(url).then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
-    function ensureIndex(){
-      if(matcher) return Promise.resolve();
-      if(initPromise) return initPromise;
-      setStatus("Loading search…");
-      initPromise = Promise.all([fetchJSON(VS_BASE + "manifest.json"), fetchJSON(VS_BASE + "vocab.json"), fetchJSON(VS_BASE + "trigrams.json")])
-        .then(function(parts){
-          var manifest = parts[0], next = 0;
-          /* the index validates whole before any of it is used
-             (design §10.5): shard list present, every shard named
-             with a positive count, cumulative ranges monotonic, and
-             the total consistent where the manifest states one. A
-             corrupt index is refused, never half-used. */
-          var valid = !!(manifest && Array.isArray(manifest.shards) && manifest.shards.length);
-          if(valid){ for(var si = 0; si < manifest.shards.length; si++){ var shv = manifest.shards[si]; if(!shv || !shv.file || !(Number(shv.panktis) > 0)){ valid = false; break; } } }
-          if(valid && manifest.total != null && Number(manifest.total) > 0){
-            var tot = 0; manifest.shards.forEach(function(sh){ tot += Number(sh.panktis) || 0; });
-            if(tot !== Number(manifest.total)) valid = false;
-          }
-          var mtot = 0; if(manifest && Array.isArray(manifest.shards)) manifest.shards.forEach(function(sh){ mtot += Number(sh.panktis) || 0; });
-          try{ rlog(valid ? "info" : "error", "search.manifest", { shards: manifest && manifest.shards ? manifest.shards.length : 0, total: mtot, ok: valid }); }catch(e){}
-          if(!valid) throw new Error("bad search manifest");
-          manifest.shards.forEach(function(sh){ shardRanges.push({ file: sh.file, fromId: next, toId: next + sh.panktis - 1 }); next += sh.panktis; });
-          matcher = new window.PanktiMatcher.Matcher(parts[1], panktis, parts[2]);
-          setStatus("Type a few words, or tap the mic and recite.");
-        })
-        .catch(function(){ initPromise = null; setStatus("Search couldn't load — check your connection and try again."); });
-      return initPromise;
-    }
-    function shardForId(id){ for(var i = 0; i < shardRanges.length; i++){ if(id >= shardRanges[i].fromId && id <= shardRanges[i].toId) return shardRanges[i]; } return null; }
-    function loadShard(file){
-      if(shardLoaded[file]) return Promise.resolve();
-      if(shardPromises[file]) return shardPromises[file];
-      shardPromises[file] = fetchJSON(VS_BASE + file).then(function(rows){ rows.forEach(function(r){ panktis[r.id] = r; }); shardLoaded[file] = true; })
-        .catch(function(e){ delete shardPromises[file]; throw e; });   /* B10: never cache a rejection — the next search must be able to retry the shard */
-      return shardPromises[file];
-    }
-    function groupResults(raw){
-      var byKey = {}, order = [];
-      raw.forEach(function(r){
-        var p = panktis[r.id]; var key = p ? p.t : String(r.id);
-        if(!byKey[key]){ byKey[key] = { best: r, angs: [], banis: [] }; order.push(key); }
-        var g = byKey[key];
-        if(r.score > g.best.score) g.best = r;
-        /* locations are collected separately (Amendment 2026-11-30):
-           a line standing both in SGGS and in a Bani keeps BOTH */
-        if(r.bani){ if(!g.banis.some(function(x){ return x.id === r.bani; })) g.banis.push({ id: r.bani, pa: (p && p.pa) || r.bani, line: r.line }); }
-        else if(g.angs.indexOf(r.ang) === -1) g.angs.push(r.ang);
-      });
-      return order.map(function(k){ return byKey[k]; }).sort(function(a, b){ return b.best.score - a.best.score; }).slice(0, 10);
-    }
-    function cleanText(t){
-      return String(t || "").split(/\s+/).map(function(tok){ return tok.replace(/[;.,]/g, ""); }).filter(Boolean).join(" ");
-    }
-    function openHit(ang, line){
-      closeSearch();
-      openAng(ang, line);
-    }
-    /* the Bani twin of openHit (Amendment 2026-11-30): the hit line
-       becomes THAT Bani's own place + head in its own slot (never the
-       free-Ang slot, never another Bani's), pendingRestore carries it
-       into loadBani, and the Paath world stays untouched — the same
-       detour contract as an Ang hit, in the Bani's own records. */
-    function openBaniHit(baniId, line){
-      if(!baniById(baniId)) return;
-      closeSearch();
-      openBani(baniId, line);
-    }
-    function renderGroups(groups, foldedChars){
-      resultsEl.innerHTML = "";
-      if(!groups.length){ setStatus("No match yet — try a few more words of the line."); return; }
-      var top = groups[0].best.score;
-      setStatus((foldedChars < 8 || top < 0.50) ? "Best guesses — a few more words would sharpen it:" : groups.length + (groups.length === 1 ? " match" : " matches"));
-      groups.forEach(function(g){
-        var p = panktis[g.best.id]; if(!p) return;
-        var r = g.best;
-        var b = document.createElement("button");
-        b.className = "search-hit";
-        var t = document.createElement("span"); t.className = "sh-text"; t.textContent = cleanText(p.t);
-        var m = document.createElement("span"); m.className = "sh-meta";
-        /* the best location names the hit; every other location of the
-           same line is named too — a Bani location is never collapsed
-           into an Ang, nor an Ang into a Bani */
-        var main = r.bani ? ((p && p.pa) || r.bani) : "ਅੰਗ " + paNum(r.ang);
-        var others = [];
-        g.angs.forEach(function(x){ if(r.bani || x !== r.ang) others.push("ਅੰਗ " + paNum(x)); });
-        g.banis.forEach(function(x){ if(!r.bani || x.id !== r.bani) others.push(x.pa); });
-        m.textContent = main + (others.length ? " · also in " + others.join(", ") : "");
-        b.appendChild(t); b.appendChild(m);
-        b.addEventListener("click", function(){ if(r.bani) openBaniHit(r.bani, r.line); else openHit(r.ang, r.line); });
-        resultsEl.appendChild(b);
-      });
-    }
-    var searching = false, queuedQuery = null;
-    function runSearch(text){
-      text = (text || "").trim();
-      if(!text) return;
-      if(searching){ queuedQuery = text; return; }   /* B11: keep the LATEST query — the reader kept typing; run it when this search lands */
-      searching = true;
-      ensureIndex().then(function(){
-        if(!matcher){ searching = false; return; }
-        setStatus("Searching…");
-        var heard = window.PanktiMatcher.foldHeard(text);
-        var candIds = [];
-        try{ candIds = matcher.candidates(heard); }catch(e){}
-        var files = {}, list = [];
-        candIds.forEach(function(id){ var sh = shardForId(id); if(sh && !files[sh.file]){ files[sh.file] = true; list.push(sh.file); } });
-        Promise.all(list.map(loadShard)).then(function(){
-          var raw = matcher.search(text, 30).filter(function(r){ return panktis[r.id]; });
-          renderGroups(groupResults(raw), heard.join("").length);
-        }).catch(function(){ setStatus("Search failed — check your connection and try again."); })
-        .then(function(){ searching = false; if(queuedQuery){ var q = queuedQuery; queuedQuery = null; runSearch(q); } });
-      });
-    }
-
-    /* voice: finals only, never displayed — a final result just searches */
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    var recog = null, listening = false;
-    function paintMic(){ micBtn.style.display = SR ? "" : "none"; }
-    paintMic();
-    if(SR){
-      recog = new SR();
-      recog.lang = "pa-IN"; recog.interimResults = false; recog.continuous = false; recog.maxAlternatives = 1;
-      recog.onresult = function(ev){
-        var finals = [];
-        for(var i = 0; i < ev.results.length; i++){ if(ev.results[i].isFinal) finals.push(ev.results[i][0].transcript.trim()); }
-        var text = finals.filter(Boolean).join(" ");
-        if(text) runSearch(text);
-      };
-      recog.onend = function(){ listening = false; micBtn.classList.remove("listening"); micBtn.setAttribute("aria-label", "Recite a pankti"); if(!searching && matcher) setStatus("Type a few words, or tap the mic and recite."); };
-      recog.onerror = function(ev){
-        listening = false; micBtn.classList.remove("listening");
-        setStatus({ "not-allowed": "Microphone permission was denied — allow the mic, or type the line.",
-                    "no-speech": "Nothing heard — tap the mic and recite again, a little closer.",
-                    "audio-capture": "No microphone found — type the line instead.",
-                    "network": "Voice needs a network connection — check it, or type the line." }[ev.error]
-                  || "Voice didn't work that time — tap to retry, or type the line.");
-      };
-      micBtn.addEventListener("click", function(){
-        if(listening){ try{ recog.stop(); }catch(e){} return; }
-        ensureIndex().then(function(){
-          try{ recog.start(); listening = true; micBtn.classList.add("listening"); micBtn.setAttribute("aria-label", "Listening — tap to stop"); setStatus("Listening… recite the line."); }
-          catch(e){}
-        });
-      });
-    }
-
-    var debounce = null;
-    input.addEventListener("input", function(){
-      clearTimeout(debounce);
-      var v = input.value;
-      if(v.trim().length < 3){ return; }
-      debounce = setTimeout(function(){ runSearch(v); }, 400);
-    });
-    input.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); runSearch(input.value); } });
-
-    function openSearch(){
-      paintMic();
-      openSheet(sheetEl);
-      ensureIndex();
-      setTimeout(function(){ try{ input.focus({ preventScroll: true }); }catch(e){ try{ input.focus(); }catch(_){} } }, 380);
-    }
-    function closeSearch(){
-      sheetEl.classList.remove("open");
-      if(!document.querySelector(".sheet.open")) $("scrim").classList.remove("open");
-      if(listening && recog){ try{ recog.stop(); }catch(e){} }
-    }
-    $("searchBtn").addEventListener("click", openSearch);
-    $("searchClose").addEventListener("click", closeSearch);
-    scrim.addEventListener("click", closeSearch);
-    document.addEventListener("keydown", function(e){ if(e.key === "Escape" && sheetEl.classList.contains("open")) closeSearch(); });
-  })();
-
 /* ---------- boot ---------- */
 applyFs(); applyAppr(); applyLayout(); updateChrome();
 (function boot(){
   var qs = new URLSearchParams(location.search);
   var ang = parseInt(qs.get("ang"), 10), bani = qs.get("bani"), line = parseInt(qs.get("line"), 10);
-  if(ang >= 1 && ang <= 1430){ openAng(ang).then(function(){ if(line > 0) scrollToLine("ang", ang, line - 1); }); history.replaceState(null, "", location.pathname); return; }
-  if(bani && baniById(bani)){ openBani(bani).then(function(){ if(line > 0) scrollToLine("bani", bani, line - 1); }); history.replaceState(null, "", location.pathname); return; }
+  if(ang >= 1 && ang <= 1430){ openAng(ang, isNaN(line) ? 0 : line); history.replaceState(null, "", location.pathname); return; }
+  if(bani && baniById(bani)){ openBani(bani, isNaN(line) ? 0 : line); history.replaceState(null, "", location.pathname); return; }
   var p = state.place;
   if(p.kind === "ang") openAng(p.id).then(function(){ if(p.l > 0) scrollToLine("ang", p.id, p.l); });
   else openBani(p.id).then(function(){ if(p.l > 0) scrollToLine("bani", p.id, p.l); });
+})();
+
+/* Pankti Search — v1 UI.
+ * Loading strategy (lazy shards):
+ *   1. Fetch manifest.json + vocab.json + trigrams.json up front
+ *      (Gemini fixes: vocab/trigrams are keyed on recite-folded words).
+ *   2. On search, run candidate generation on the vocab+trigrams alone
+ *      (Matcher.candidates only touches those), find which shards hold
+ *      the top-300 candidate panktis, fetch ONLY those shards, then re-rank.
+ *   Shards are cached after first fetch, so later searches get faster.
+ * Result cards link to the Reader with ?ang=N&line=L (SGGS) or
+ * ?bani=<id>&line=L (Bani hits — corpus includes all 8 Banis since
+ * 2026-11-30, docs/DESIGN.md Amendment) — the Reader lands on that
+ * exact pankti as the focus, as a detour: its saved place/focus
+ * and every Sehaj Paath snapshot stay untouched (see the Reader's
+ * CONTEXT.md, deep-link detour).
+ * Confidence bands (Gemini §1.4 Q5): matcher score IS the normalized score.
+ *   >= 0.78 high · 0.50–0.77 medium · < 0.50 OR < 8 folded chars low (bands recalibrated 2026-11-25 for the resilience score — docs/RESILIENCE-FIX.md).
+ */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var statusEl = $("status"), loadbar = $("loadbar"), loadprog = $("loadprog");
+  var micBtn = $("micBtn"), micHint = $("micHint");
+  var form = $("searchForm"), input = $("queryInput"), searchBtn = $("searchBtn");
+  var heardBox = $("heardBox"), heardText = $("heardText");
+  var lowconfEl = $("lowconf"), noresultsEl = $("noresults"), resultsEl = $("results");
+  var moreBtn = $("moreBtn");
+
+  var READER_URL = "https://karamofficial.github.io/gurbani-reader-v5/";
+  var VS_DATA = "https://karamofficial.github.io/gurbani-voice-search/data/";
+  var FETCH_K = 30; // fetch more than 10 so duplicate grouping has material
+
+  function readerHref(r) {
+    return r.bani
+      ? READER_URL + "?bani=" + encodeURIComponent(r.bani) + "&line=" + r.line
+      : READER_URL + "?ang=" + r.ang + "&line=" + r.line;
+  }
+  function locLabel(r) {
+    if (!r.bani) return "Ang " + r.ang;
+    var p = panktis[r.id];
+    return (p && p.pa) || r.bani;
+  }
+
+  var vocab = null, manifest = null, matcher = null, trigrams = null;
+  var panktis = [];               // sparse, filled as shards load
+  var shardRanges = [];           // [{file, fromId, toId}] inclusive ids
+  var shardLoaded = {};           // file -> true
+  var shardPromises = {};         // file -> Promise
+
+  function setStatus(msg) { statusEl.textContent = msg || ""; }
+  function setLoading(on, pct) {
+    loadbar.classList.toggle("show", !!on);
+    if (typeof pct === "number") loadprog.value = pct;
+  }
+
+  function fetchJSON(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("fetch " + url + " -> " + r.status);
+      return r.json();
+    });
+  }
+
+  function buildShardRanges() {
+    var next = 0;
+    manifest.shards.forEach(function (sh) {
+      shardRanges.push({ file: sh.file, fromId: next, toId: next + sh.panktis - 1 });
+      next += sh.panktis;
+    });
+  }
+  function shardForId(id) {
+    for (var i = 0; i < shardRanges.length; i++) {
+      if (id >= shardRanges[i].fromId && id <= shardRanges[i].toId) return shardRanges[i];
+    }
+    return null;
+  }
+  function loadShard(file) {
+    if (shardLoaded[file]) return Promise.resolve();
+    if (shardPromises[file]) return shardPromises[file];
+    shardPromises[file] = fetchJSON(VS_DATA + file).then(function (rows) {
+      rows.forEach(function (r) { panktis[r.id] = r; });
+      shardLoaded[file] = true;
+    });
+    return shardPromises[file];
+  }
+
+  // ---- Vishraam presentation (Reader convention) -------------------------
+  // Symbols are hidden; the word before a major vishraam ( ; ) is coloured
+  // one way, before a minor vishraam ( . or , ) another. Source text in the
+  // data is never altered — this is display only. Line-end ॥ and verse
+  // digits are presentation marks and are hidden too.
+  function renderPankti(text) {
+    var frag = document.createDocumentFragment();
+    var tokens = String(text).split(/\s+/);
+    tokens.forEach(function (tok, idx) {
+      if (!tok) return;
+      var cls = "";
+      if (/;$/.test(tok)) cls = "vmaj";
+      else if (/[.,]$/.test(tok)) cls = "vmin";
+      var clean = tok.replace(/[;.,\u0964\u0965\u0a66-\u0a6f0-9]/g, "");
+      if (!clean) return;
+      var span = document.createElement("span");
+      if (cls) span.className = cls;
+      span.textContent = clean;
+      frag.appendChild(span);
+      if (idx < tokens.length - 1) frag.appendChild(document.createTextNode(" "));
+    });
+    return frag;
+  }
+
+  function dots(score) {
+    var n = score >= 0.78 ? 4 : score >= 0.65 ? 3 : score >= 0.50 ? 2 : 1;
+    var s = "";
+    for (var i = 0; i < 4; i++) s += i < n ? "●" : "○";
+    return s;
+  }
+  function confWord(score) {
+    return score >= 0.78 ? "strong match" : score >= 0.50 ? "fair match" : "weak match";
+  }
+
+  // Group duplicates keyed on the EXACT original (unfolded) pankti text
+  // (Gemini §1.4 Q4): folding-keyed grouping would collapse distinct lines
+  // that differ only in ਿ/ੁ or nasalization into one card. A group collects
+  // LOCATIONS — angs[] and banis[] separately (Amendment 2026-11-30 A5):
+  // a line standing both in SGGS and in a Bani shows BOTH locations.
+  function groupResults(raw) {
+    var byKey = {}, order = [];
+    raw.forEach(function (r) {
+      var p = panktis[r.id];
+      var key = p ? p.t : r.text;
+      if (!byKey[key]) { byKey[key] = { best: r, angs: [], banis: [] }; order.push(key); }
+      var g = byKey[key];
+      if (r.score > g.best.score) g.best = r;
+      if (r.bani) {
+        if (!g.banis.some(function (x) { return x.id === r.bani; }))
+          g.banis.push({ id: r.bani, pa: (p && p.pa) || r.bani, line: r.line });
+      } else if (g.angs.indexOf(r.ang) === -1) g.angs.push(r.ang);
+    });
+    return order.map(function (k) {
+      var g = byKey[k];
+      g.angs.sort(function (a, b) { return a - b; });
+      return g;
+    }).sort(function (a, b) { return b.best.score - a.best.score; }).slice(0, 10);
+  }
+
+  var PAGE = 5;             // Gemini §1.4 Q4: show 5, "Show 5 more" toggle
+  var currentGroups = [];
+
+  function renderResults(groups, foldedChars) {
+    currentGroups = groups;
+    resultsEl.innerHTML = "";
+    moreBtn.style.display = "none";
+    noresultsEl.classList.toggle("show", groups.length === 0);
+    // Confidence band on the top score (matcher score = normalized score),
+    // with the Gemini length gate: < 8 folded chars is always "low".
+    var band = null;
+    if (groups.length) {
+      var top = groups[0].best.score;
+      band = (foldedChars < 8 || top < 0.50) ? "low" : top < 0.78 ? "medium" : "high";
+    }
+    if (band === "low") {
+      lowconfEl.textContent = foldedChars < 8
+        ? "That was very short — I can only guess. Recite a few more words of the line (3–5 more) for a surer match. Best guesses so far:"
+        : "No close match yet — try reciting 3–5 words more of the line. Best guesses so far:";
+      lowconfEl.classList.add("show");
+    } else if (band === "medium") {
+      lowconfEl.textContent = "Not quite right? Recite the next few words of the line to sharpen the match.";
+      lowconfEl.classList.add("show");
+    } else {
+      lowconfEl.classList.remove("show");
+    }
+    renderCards(groups.slice(0, PAGE));
+    if (groups.length > PAGE) moreBtn.style.display = "";
+    if (groups.length) setStatus(groups.length + (groups.length === 1 ? " match" : " matches") + " found.");
+  }
+
+  moreBtn.addEventListener("click", function () {
+    renderCards(currentGroups.slice(PAGE));
+    moreBtn.style.display = "none";
+  });
+
+  function renderCards(groups) {
+    groups.forEach(function (g) {
+      var r = g.best;
+      var a = document.createElement("a");
+      a.className = "card";
+      a.href = readerHref(r);
+      a.setAttribute("aria-label", locLabel(r) + ", " + confWord(r.score) + ": " + r.text);
+      var p = document.createElement("div");
+      p.className = "pankti";
+      p.appendChild(renderPankti(r.text));
+      a.appendChild(p);
+      var meta = document.createElement("div"); meta.className = "meta";
+      var ang = document.createElement("span"); ang.className = "ang";
+      ang.textContent = locLabel(r);
+      meta.appendChild(ang);
+      // every OTHER location of this same line, named — never collapsed
+      var others = [];
+      g.angs.forEach(function (x) { if (r.bani || x !== r.ang) others.push("Ang " + x); });
+      g.banis.forEach(function (x) { if (!r.bani || x.id !== r.bani) others.push(x.pa); });
+      if (others.length) {
+        var note = document.createElement("span"); note.className = "angs-note";
+        note.textContent = "also in " + others.join(", ");
+        meta.appendChild(note);
+      }
+      var d = document.createElement("span"); d.className = "dots";
+      d.textContent = dots(r.score);
+      d.setAttribute("aria-hidden", "true");
+      meta.appendChild(d);
+      var open = document.createElement("span"); open.className = "open-hint";
+      open.textContent = "tap to open in Reader →";
+      meta.appendChild(open);
+      a.appendChild(meta);
+      resultsEl.appendChild(a);
+    });
+  }
+
+  var searching = false;
+  function runSearch(text) {
+    text = (text || "").trim();
+    if (!text || !matcher || searching) return;
+    searching = true; searchBtn.disabled = true;
+    heardBox.classList.add("show");
+    heardText.textContent = text;
+    setStatus("Searching…"); setLoading(true, 30);
+    // foldHeard = transliterate-if-Latin + base fold + recitation fold —
+    // the same pipeline matcher.search applies (vocab is recite-keyed).
+    var heard = window.PanktiMatcher.foldHeard(text);
+    var candIds;
+    try {
+      candIds = matcher.candidates(heard);
+    } catch (e) { candIds = []; }
+    var files = {}, list = [];
+    candIds.forEach(function (id) {
+      var sh = shardForId(id);
+      if (sh && !files[sh.file]) { files[sh.file] = true; list.push(sh.file); }
+    });
+    if (list.length > 3) setStatus("Loading pankti data (first search only)…");
+    var done = 0;
+    var jobs = list.map(function (f) {
+      return loadShard(f).then(function () {
+        done++; setLoading(true, 30 + Math.round(60 * done / Math.max(1, list.length)));
+      });
+    });
+    Promise.all(jobs).then(function () {
+      var raw = matcher.search(text, FETCH_K);
+      // keep only results whose pankti record is actually loaded
+      raw = raw.filter(function (r) { return panktis[r.id]; });
+      renderResults(groupResults(raw), heard.join("").length);
+    }).catch(function (err) {
+      setStatus("Search failed — check your connection and try again.");
+      console.error(err);
+    }).then(function () {
+      searching = false; searchBtn.disabled = false; setLoading(false);
+    });
+  }
+
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    runSearch(input.value);
+  });
+
+  // ---- Voice -------------------------------------------------------------
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var recog = null, listening = false;
+  function setupMic() {
+    if (!SR) {
+      micBtn.disabled = true;
+      micHint.textContent = "Voice is not supported in this browser — type or paste the line below instead.";
+      return;
+    }
+    recog = new SR();
+    recog.lang = "pa-IN";
+    recog.interimResults = true;
+    recog.continuous = false;
+    recog.maxAlternatives = 1;
+    // Final segments are buffered separately from interim text (Gemini
+    // §1.4 Q1: Chrome cuts sessions on pauses — concatenating raw interim
+    // strings duplicates/garbles words). committedResults counts result
+    // entries already moved into finalSegments; both reset on each start.
+    var finalSegments = [], committedResults = 0;
+    recog.onresult = function (ev) {
+      var interim = "", newFinal = false;
+      for (var i = committedResults; i < ev.results.length; i++) {
+        var t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) {
+          finalSegments.push(t.trim());
+          committedResults = i + 1;
+          newFinal = true;
+        } else {
+          interim += t;
+        }
+      }
+      var finals = finalSegments.filter(Boolean).join(" ");
+      heardBox.classList.add("show");
+      heardText.textContent = finals;
+      if (interim) {
+        var s = document.createElement("span");
+        s.className = "interim";
+        s.textContent = (finals ? " " : "") + interim;
+        heardText.appendChild(s);
+      }
+      if (finals) input.value = finals;
+      if (newFinal && finals) runSearch(finals);
+    };
+    recog._resetBuffer = function () {
+      finalSegments = []; committedResults = 0;
+    };
+    recog.onend = function () {
+      listening = false;
+      micBtn.classList.remove("listening");
+      micBtn.setAttribute("aria-label", "Tap and recite a pankti");
+      if (micHint.dataset.mode !== "error") micHint.textContent = "Tap and recite a pankti";
+    };
+    recog.onerror = function (ev) {
+      micHint.dataset.mode = "error";
+      var msg = {
+        "not-allowed": "Microphone permission was denied — allow the mic, or type the line below.",
+        "service-not-allowed": "Microphone permission was denied — allow the mic, or type the line below.",
+        "no-speech": "I didn't hear anything — tap and try again, a little closer to the mic.",
+        "audio-capture": "No microphone found — type the line below instead.",
+        "network": "Voice needs a network connection — check it, or type the line below."
+      }[ev.error] || "Voice didn't work that time — tap to retry, or type the line below.";
+      micHint.textContent = msg;
+    };
+    micBtn.disabled = false;
+  }
+  micBtn.addEventListener("click", function () {
+    if (!recog || listening) { if (recog && listening) try { recog.stop(); } catch (e) {} return; }
+    delete micHint.dataset.mode;
+    if (recog._resetBuffer) recog._resetBuffer();
+    try {
+      recog.start();
+      listening = true;
+      micBtn.classList.add("listening");
+      micBtn.setAttribute("aria-label", "Listening — tap to stop");
+      micHint.textContent = "Listening… recite the pankti";
+      heardBox.classList.add("show");
+      heardText.textContent = "";
+    } catch (e) { /* already started */ }
+  });
+
+  // ---- Boot ---------------------------------------------------------------
+  setLoading(true, 10);
+  Promise.all([
+    fetchJSON(VS_DATA + "manifest.json"), fetchJSON(VS_DATA + "vocab.json"),
+    fetchJSON(VS_DATA + "trigrams.json").catch(function () { return null; })
+  ])
+    .then(function (res) {
+      manifest = res[0]; vocab = res[1]; trigrams = res[2];
+      buildShardRanges();
+      matcher = new window.PanktiMatcher.Matcher(vocab, panktis, trigrams);
+      setLoading(false);
+      setStatus("Ready — " + (manifest.total || manifest.panktis).toLocaleString("en-US") + " panktis across " + manifest.angs + " Angs + " + (manifest.banis ? manifest.banis.length : 8) + " Banis.");
+      searchBtn.disabled = false;
+      setupMic();
+      var q = new URLSearchParams(location.search).get("q");
+      if (q) { input.value = q; runSearch(q); }
+    })
+    .catch(function (err) {
+      setLoading(false);
+      setStatus("Could not load the search index — check your connection and reload.");
+      console.error(err);
+    });
 })();
 
 </script>
