@@ -1266,6 +1266,8 @@ body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
   .w.pw{background:var(--accent-soft);border-radius:6px}
   main{padding-bottom:190px}
   #updateBar{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:95;background:var(--accent-strong,#7a4d00);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14.5px;font-weight:600;box-shadow:0 6px 22px rgba(0,0,0,.28);cursor:pointer}
+  .chip-btn{background:var(--accent-soft);color:var(--accent-strong);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer}
+  .menu-note{font-size:12.5px;color:var(--ink-2);padding:2px 2px 6px}
 </style>
 </head>
 <body>
@@ -1320,6 +1322,9 @@ body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
       <span class="seg" id="layoutSeg"><button data-v="lines">Lines</button><button data-v="para">Paragraph</button></span></div>
     <div class="menu-row"><span class="menu-label">Follow-along</span><span class="menu-spacer"></span>
       <span class="seg" id="followSeg"><button data-v="off">Off</button><button data-v="sentence">Sentence</button><button data-v="word">Word</button></span></div>
+    <div class="menu-row"><span class="menu-label">Account</span><span class="menu-spacer"></span>
+      <button class="chip-btn" id="syncBtn">Sign in to sync</button></div>
+    <div class="menu-note" id="syncNote">Places are saved on this device only.</div>
   </div>
 </section>
 
@@ -1407,6 +1412,9 @@ body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
 
 <script src="search-matcher.js"></script>
 <script src="search-transliterate.js"></script>
+<script src="firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
 /* V5.2 quick build — original Reader UI; explore stream + pankti search
@@ -1461,7 +1469,7 @@ var Store = (function(){
     if(!data.catalogue) data.catalogue = { list: [], current: null, deleted: {}, undoArchive: null };
     if(!data.prefs) data.prefs = {};
     if(!data.meta) data.meta = {};
-    if(!data.meta.cid){ data.meta.cid = "c" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); persist("meta"); }
+    if(!loadJSON("gr5-cid", null)) saveJSON("gr5-cid", "c" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36));
   }
   loadAll();
 
@@ -1520,7 +1528,7 @@ var Store = (function(){
     var prevLive = (prev && !isTomb(prev)) ? prev : null;
     var st = stamp();
     var rec = { v: 3, mode: line.mode, item: line.item, idx: line.idx, start: line.start != null ? line.start : (prevLive && prevLive.item === line.item && prevLive.idx === line.idx ? prevLive.start : null),
-                actTs: st.actTs, rawTs: st.rawTs, dev: data.meta.cid, reason: reason,
+                actTs: st.actTs, rawTs: st.rawTs, dev: loadJSON("gr5-cid", ""), reason: reason,
                 intentTs: INTENT[reason] ? st.actTs : (prevLive ? (prevLive.intentTs || 0) : 0) };
     if(st.soff !== undefined) rec.soff = st.soff;
     if(opts.leaseAt) rec.leaseAt = opts.leaseAt;
@@ -1595,14 +1603,14 @@ var Store = (function(){
       var sec = sectionOf(h.kind, h.id);
       if(!data.sections[sec]){
         var st = stamp();
-        var rec = { v: 3, mode: h.kind, item: h.id, idx: h.l || 0, start: null, actTs: st.actTs, rawTs: st.rawTs, dev: data.meta.cid, reason: "seed", intentTs: st.actTs };
+        var rec = { v: 3, mode: h.kind, item: h.id, idx: h.l || 0, start: null, actTs: st.actTs, rawTs: st.rawTs, dev: loadJSON("gr5-cid", ""), reason: "seed", intentTs: st.actTs };
         if(st.soff !== undefined) rec.soff = st.soff;
         data.sections[sec] = rec;
       }
     }
     if(!Object.keys(data.sections).length){
       var st2 = stamp();
-      data.sections.free = { v: 3, mode: "ang", item: 1, idx: 0, start: null, actTs: st2.actTs, rawTs: st2.rawTs, dev: data.meta.cid, reason: "seed", intentTs: st2.actTs };
+      data.sections.free = { v: 3, mode: "ang", item: 1, idx: 0, start: null, actTs: st2.actTs, rawTs: st2.rawTs, dev: loadJSON("gr5-cid", ""), reason: "seed", intentTs: st2.actTs };
       if(st2.soff !== undefined) data.sections.free.soff = st2.soff;
     }
     var p = data.prefs;
@@ -1621,13 +1629,36 @@ var Store = (function(){
     if(!r || isTomb(r)) r = data.sections.free;
     return { ui: toUI(r), section: sec };
   }
+  function dataset(){ var o = {}; SLICES.forEach(function(s){ o[s] = JSON.parse(JSON.stringify(data[s])); }); return o; }
+  function install(obj){
+    SLICES.forEach(function(s){
+      if(obj && obj[s] && typeof obj[s] === "object") data[s] = obj[s];
+      else if(s === "recent") data[s] = null;
+      else if(s === "catalogue") data[s] = { list: [], current: null, deleted: {}, undoArchive: null };
+      else data[s] = {};
+      persist(s);
+    });
+  }
+  function enter(section){ var st = stamp(); data.recent = { section: section, actTs: st.actTs }; persist("recent"); }
+  function journalBest(section){
+    var jl = data.journal[section] || [], best = null;
+    for(var i = 0; i < jl.length; i++) if(!best || jl[i].actTs > best.actTs) best = jl[i];
+    return best ? { item: best.item, idx: best.idx, actTs: best.actTs } : null;
+  }
+  function seedFresh(){
+    data.sections = { free: { v: 3, mode: "ang", item: 1, idx: 0, start: null, actTs: 0, rawTs: 0, dev: loadJSON("gr5-cid", ""), reason: "seed", intentTs: 0 } };
+    data.meta.schemaV = 3;
+    persist("sections"); persist("meta");
+  }
+  function setCatalogue(cat){ data.catalogue = cat; persist("catalogue"); }
   return {
     get: get, sections: function(){ return JSON.parse(JSON.stringify(data.sections)); },
+    dataset: dataset, install: install, enter: enter, setCatalogue: setCatalogue, journalBest: journalBest, seedFresh: seedFresh,
     catalogue: function(){ return JSON.parse(JSON.stringify(data.catalogue)); },
     headSet: headSet, applyRemote: applyRemote, wins: wins, jumps: jumps, undo: undo, redo: redo,
     prefs: prefs, prefSet: prefSet, projectHead: projectHead, migrate: migrate, bootHead: bootHead,
     sectionOf: sectionOf, toUI: toUI, isTomb: isTomb, settle: settle, serverNow: serverNow,
-    calibrated: calibrated, cid: function(){ return data.meta.cid; },
+    calibrated: calibrated, cid: function(){ return loadJSON("gr5-cid", ""); },
     meta: function(){ return JSON.parse(JSON.stringify(data.meta)); }
   };
 })();
@@ -1649,6 +1680,8 @@ function headSetUI(kind, id, l, reason, start){
   var rec = Store.headSet(sec, { mode: kind, item: id, idx: l, start: start != null ? start : null }, reason);
   curSection = sec;
   setHeadUI(Store.toUI(rec));
+  if(reason !== "follow") Sync.userActed = true;
+  syncPushSoon("sched");
   return rec;
 }
 /* the head is the one persisted place; it moves ONLY on a landing
@@ -1771,6 +1804,9 @@ function resetStream(){
 function landTo(kind, id, l){
   viewPos = { kind: kind, id: id };
   curSection = Store.sectionOf(kind, id);
+  Store.enter(curSection);
+  var hr = Store.get(curSection);
+  if(hr && !Store.isTomb(hr)) setHeadUI(Store.toUI(hr));   /* HEAD_CONFIRM: entering a section confirms its head as the current place */
   resetStream();
   paintChrome();
   mcOnLand(kind, id, l);
@@ -2345,6 +2381,7 @@ function mcAfterPlay(){
   MC.poll = setInterval(mcTick, 200);
 }
 function mcPause(){
+  syncPushSoon("flush");
   MC.startOffset = MC.position();
   MC.mode = "paused"; MC.wantPlay = false;
   if(MC.transport === "el"){ try{ audioEl.pause(); }catch(e){} }
@@ -2586,6 +2623,224 @@ document.addEventListener("visibilitychange", function(){
   if(Date.now() - last > 600000){ saveJSON("gr5-build-check", Date.now()); checkBuild(); }
 });
 setInterval(checkBuild, 3600000);
+
+
+/* ---------- SyncEngine (design §2, §5.2, §5.3) ----------
+   One progress doc per account; heads ride as sec_* JSON records
+   with server-stamp cursors. Pushes are gated on the first settled
+   pull, batched into one set(merge) per round inside the §2.2
+   floors, and reconciled by the §2.1 win rule in the store. */
+var CFG = { apiKey: "AIzaSyADH6-AzMWjDLPzoxu7WZy1-vvYNsHXtxk", authDomain: "nitnem-tracker.firebaseapp.com", projectId: "nitnem-tracker", storageBucket: "nitnem-tracker.firebasestorage.app", messagingSenderId: "712584913445", appId: "1:712584913445:web:a7f0fd0d2082fc6e7755cc" };
+var Sync = {
+  user: null, db: null, ref: null, unsub: null, gen: 0, swapped: false,
+  settled: false, inFlight: false, lastRoundAt: 0, backoffMs: 20000, pushTimer: null,
+  sentCanon: {}, catCanon: "", userActed: false, bootLanded: false, roSections: {},
+  owner: loadJSON("gr5-owner", "guest")
+};
+function fieldOf(sec){ return "sec_" + sec.replace(":", "_"); }
+function secOfField(f){
+  var r = f.slice(4);
+  if(r === "free") return "free";
+  if(r.indexOf("bani_") === 0) return "bani:" + r.slice(5);
+  if(r.indexOf("paath_") === 0) return "paath:" + r.slice(6);
+  return null;
+}
+function stableStr(o){
+  if(o == null) return "";
+  if(typeof o !== "object") return JSON.stringify(o);
+  var keys = Object.keys(o).sort(), parts = [];
+  for(var i = 0; i < keys.length; i++) parts.push(JSON.stringify(keys[i]) + ":" + stableStr(o[keys[i]]));
+  return "{" + parts.join(",") + "}";
+}
+function syncNote(){
+  var b = $("syncBtn"), n = $("syncNote");
+  if(!b || !n) return;
+  if(Sync.user){
+    b.textContent = Sync.user.email || "Signed in";
+    var dirty = Object.keys(syncDirty()).length;
+    n.textContent = dirty ? "Saving your places…" : "Places sync across your devices · " + (Sync.settled ? "up to date" : "connecting…");
+  } else {
+    b.textContent = "Sign in to sync";
+    n.textContent = "Places are saved on this device only.";
+  }
+}
+function syncDirty(){
+  var out = {}, all = Store.sections();
+  for(var sec in all){
+    if(Sync.roSections[sec]) continue;
+    if(!all[sec].actTs) continue;   /* the zero-stamp seed is a placeholder, never published */
+    if(stableStr(all[sec]) !== stableStr(Sync.sentCanon[sec])) out[sec] = all[sec];
+  }
+  return out;
+}
+function syncPushSoon(kind){
+  if(!Sync.user || !Sync.settled || Sync.inFlight) return;
+  if(Sync.pushTimer) return;
+  var floor = kind === "flush" ? 2000 : 5000;
+  var wait = Math.max(0, Sync.lastRoundAt + floor - Date.now());
+  Sync.pushTimer = setTimeout(function(){ Sync.pushTimer = null; syncRound(); }, wait);
+}
+function syncRound(){
+  if(!Sync.user || !Sync.settled || Sync.inFlight || !Sync.ref) return;
+  var dirty = syncDirty();
+  var cat = Store.catalogue();
+  var catDirty = stableStr(cat) !== Sync.catCanon && (cat.list.length || Object.keys(cat.deleted || {}).length || cat.actTs);
+  if(!Object.keys(dirty).length && !catDirty) { syncNote(); return; }
+  Sync.inFlight = true; Sync.lastRoundAt = Date.now();
+  var FV = firebase.firestore.FieldValue;
+  var payload = {};
+  for(var sec in dirty){
+    var f = fieldOf(sec);
+    payload[f] = JSON.stringify(dirty[sec]);
+    payload[f + "_at"] = FV.serverTimestamp();
+    payload[f + "_by"] = Store.cid();
+  }
+  if(catDirty){
+    payload.rec_paaths = JSON.stringify(cat);
+    payload.rec_paaths_at = FV.serverTimestamp();
+    payload.rec_paaths_by = Store.cid();
+  }
+  var gen = Sync.gen;
+  Sync.ref.set(payload, { merge: true }).then(function(){
+    if(gen !== Sync.gen) return;
+    Sync.inFlight = false; Sync.backoffMs = 20000;
+    for(var s2 in dirty) Sync.sentCanon[s2] = dirty[s2];
+    if(catDirty) Sync.catCanon = stableStr(cat);
+    syncNote();
+  }).catch(function(){
+    if(gen !== Sync.gen) return;
+    Sync.inFlight = false;
+    var wait = Sync.backoffMs; Sync.backoffMs = Math.min(300000, Sync.backoffMs * 2);
+    setTimeout(function(){ syncPushSoon("sched"); }, wait);
+    syncNote();
+  });
+  syncNote();
+}
+function syncReconcile(d){
+  /* journal repair first (§5.2): a journal best newer than the head
+     is a place this device genuinely reached — restore it before any
+     cloud comparison */
+  var secs = Store.sections();
+  for(var sec in secs){
+    var best = Store.journalBest(sec), head = secs[sec];
+    if(best && head && !Store.isTomb(head) && best.actTs > head.actTs){
+      var rep = JSON.parse(JSON.stringify(head));
+      rep.item = best.item; rep.idx = best.idx; rep.actTs = best.actTs; rep.reason = "remote";
+      Store.applyRemote(sec, rep);
+      if(sec === curSection) setHeadUI(Store.toUI(rep));
+    }
+  }
+  var changedCurrent = false;
+  for(var f in d){
+    if(f.indexOf("sec_") !== 0 || /_at$/.test(f) || /_by$/.test(f)) continue;
+    var s2 = secOfField(f); if(!s2) continue;
+    var R = null; try { R = JSON.parse(d[f]); } catch(e){}
+    if(!R || typeof R !== "object") continue;
+    if(R.v > 3){ Sync.roSections[s2] = true; continue; }
+    var L = Store.get(s2);
+    if(Store.wins(R, L, s2)){
+      Store.applyRemote(s2, R);
+      if(s2 === curSection){ setHeadUI(Store.toUI(R)); changedCurrent = true; }
+    }
+    Sync.sentCanon[s2] = R;
+  }
+  if(d.rec_paaths){
+    try {
+      var cat = JSON.parse(d.rec_paaths), local = Store.catalogue();
+      if(cat && (cat.actTs || 0) >= (local.actTs || 0)){
+        var merged = { list: cat.list || [], current: cat.current || null, deleted: Object.assign({}, local.deleted || {}, cat.deleted || {}), undoArchive: local.undoArchive || null, actTs: cat.actTs || 0, dev: cat.dev || "" };
+        Store.setCatalogue(merged);
+        Sync.catCanon = stableStr(merged);
+      }
+    } catch(e){}
+  }
+  /* R1 (§5.2, owner-ruled B): at the first settle, an un-acted reader
+     lands on the household's latest section */
+  if(!Sync.bootLanded){
+    Sync.bootLanded = true;
+    if(!Sync.userActed){
+      var bestSec = null, bestTs = -1, all = Store.sections();
+      for(var s3 in all){ var r3 = all[s3]; if(r3 && !Store.isTomb(r3) && r3.actTs > bestTs){ bestTs = r3.actTs; bestSec = s3; } }
+      if(bestSec && bestSec !== curSection){ var br = Store.get(bestSec); if(br) landTo(br.mode, br.item, br.idx); }
+      else if(changedCurrent){ landTo(state.head.kind, state.head.id, state.head.l); }
+    }
+  }
+  if(changedCurrent) paintFloats();
+}
+function syncSnap(snap){
+  if(!snap) return;
+  if(snap.metadata && (snap.metadata.hasPendingWrites || snap.metadata.fromCache)) return;   /* not settled */
+  var d = snap.exists ? (snap.data() || {}) : {};
+  var ev = 0;
+  for(var k in d){
+    if(!/_at$/.test(k)) continue;
+    var v = d[k], ms = typeof v === "number" ? v : (v && v.toMillis ? v.toMillis() : (v && v.seconds ? v.seconds * 1000 : 0));
+    if(ms > ev) ev = ms;
+  }
+  if(ev) Store.settle(ev);
+  Sync.settled = true;
+  syncReconcile(d);
+  syncPushSoon("sched");
+  syncNote();
+}
+function syncSwap(u){
+  var gen = ++Sync.gen;
+  if(window.MC && MC.mode === "playing") mcPause();
+  if(Sync.unsub){ try { Sync.unsub(); } catch(e){} Sync.unsub = null; }
+  Sync.settled = false; Sync.inFlight = false; Sync.sentCanon = {}; Sync.catCanon = "";
+  Sync.bootLanded = false; Sync.userActed = false; Sync.roSections = {};
+  if(Sync.pushTimer){ clearTimeout(Sync.pushTimer); Sync.pushTimer = null; }
+  var newOwner = u ? u.uid : "guest";
+  if(newOwner !== Sync.owner){
+    try {
+      var snapTxt = JSON.stringify(Store.dataset());
+      localStorage.setItem("gr5park/" + Sync.owner, snapTxt);
+      if(localStorage.getItem("gr5park/" + Sync.owner) !== snapTxt) throw new Error("park verify failed");
+    } catch(e){ toast("Couldn't switch accounts — nothing was changed"); return; }
+    var incoming = loadJSON("gr5park/" + newOwner, null);
+    Store.install(incoming);
+    if(!incoming) Store.seedFresh();
+    Sync.owner = newOwner; saveJSON("gr5-owner", newOwner);
+    var bh = Store.bootHead();
+    curSection = bh.section; setHeadUI(bh.ui);
+    landTo(bh.ui.kind, bh.ui.id, bh.ui.l);
+  }
+  Sync.user = u || null; Sync.swapped = true;
+  if(u && Sync.db){
+    Sync.ref = Sync.db.collection("progress").doc(u.uid);
+    Sync.unsub = Sync.ref.onSnapshot(function(s){ if(gen === Sync.gen) syncSnap(s); }, function(){ syncNote(); });
+  } else {
+    Sync.ref = null;
+  }
+  syncNote();
+}
+function syncInit(){
+  if(!window.firebase || !firebase.auth){ syncNote(); return; }
+  try { firebase.initializeApp(CFG); } catch(e){}
+  Sync.db = firebase.firestore();
+  try { Sync.db.settings({ experimentalForceLongPolling: true }); } catch(e){}
+  try { Sync.db.enablePersistence({ synchronizeTabs: true }).catch(function(){}); } catch(e){}
+  firebase.auth().onAuthStateChanged(function(u){
+    if(u && Sync.user && Sync.user.uid === u.uid) return;
+    if(!u && !Sync.user && Sync.swapped) return;
+    syncSwap(u);
+  });
+  syncNote();
+}
+$("syncBtn").addEventListener("click", function(){
+  if(!window.firebase || !firebase.auth) return;
+  if(Sync.user){
+    syncRound();
+    setTimeout(function(){ firebase.auth().signOut().catch(function(){}); }, 1500);
+  } else {
+    var prov = new firebase.auth.GoogleAuthProvider();
+    firebase.auth().signInWithPopup(prov).catch(function(){ firebase.auth().signInWithRedirect(prov).catch(function(){}); });
+  }
+});
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "hidden") syncPushSoon("flush"); });
+window.addEventListener("pagehide", function(){ syncPushSoon("flush"); });
+setInterval(function(){ if(window.MC && MC.mode === "playing") syncPushSoon("sched"); }, 10000);
+syncInit();
 
 /* ---------- boot ---------- */
 applyFs(); applyAppr(); applyLayout();

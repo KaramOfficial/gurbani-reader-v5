@@ -140,7 +140,10 @@ async def main():
           const o = Element.prototype.getBoundingClientRect;
           Element.prototype.getBoundingClientRect = function(){ window.__perf.gbcr++; return o.call(this); };
           const s = Storage.prototype.setItem;
-          Storage.prototype.setItem = function(k, v){ window.__perf.writes++; return s.call(this, k, v); };
+          /* row 71 governs the APP's scroll path (§10.10). The Firestore
+             SDK's own housekeeping keys (firestore_*, firebase:*) are the
+             platform's, not the app's — excluded by namespace, by name. */
+          Storage.prototype.setItem = function(k, v){ if(!/^(firestore_|firebase:)/.test(k)) window.__perf.writes++; return s.call(this, k, v); };
           window.__perf._o = o; window.__perf._s = s;
         }""")
         await pg.evaluate("""async () => {

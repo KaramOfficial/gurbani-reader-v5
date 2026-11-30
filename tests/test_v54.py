@@ -79,7 +79,10 @@ async def main():
         check("offline: cold start renders Ang 1 from cache", n2 == 23, str(n2))
         await ctx.set_offline(False)
 
-        await page.evaluate("localStorage.setItem('gr5-head', JSON.stringify({kind:'ang', id:7, l:3}))")
+        # the reader's place is established through the app's own door
+        # (the store) — writing the gr5-head projection key directly is
+        # the abolished side door (§1.4) and proves nothing
+        await page.evaluate("() => goTo('ang', 7, 3)"); await page.wait_for_timeout(600)
         for f in ("index.html", "sw.js"):
             pth = os.path.join(SITE, f)
             s = open(pth).read().replace(BUILD, BUILD + "b")
