@@ -2,7 +2,7 @@
    The BUILD token below is one of three copies of one value (the HTML
    comment, the page's BUILD, and this one) — the phase gate asserts
    they are byte-identical before any ship. */
-var BUILD = "v5.5.1";
+var BUILD = "v5.6";
 var SHELL_CACHE = "reader-shell-" + BUILD;
 var DATA_CACHE = "reader-data-v1";
 var AUDIO_CACHE = "reader-audio-v1";
