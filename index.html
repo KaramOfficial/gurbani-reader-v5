@@ -8,6 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Gurbani Reader" />
+<!-- reader-build:v5.4 -->
 <title>Gurbani Reader</title>
 <script>try{ var ap = localStorage.getItem("gr5-appr"); if(ap){ ap = JSON.parse(ap); if(ap === "night" || ap === "day") document.documentElement.classList.add(ap); } }catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -996,46 +997,132 @@
   #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:90;max-width:88vw;text-align:center}
   #toast.on{opacity:1;transform:translate(-50%,0)}
 
+:root.night .seg button.active,
+  :root.night .retry-btn,
   :root.night .play-btn{color:#0b0906}
+/* ---------- bottom audio bar ---------- */
   .player{
-  body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
-  .player-in{
-  @media (min-width:761px){ .player-in{max-width:700px} }
-  @media (min-width:1024px){ .player-in{max-width:800px} }
-  @media (min-width:1600px){ .player-in{max-width:840px} }
-  .seek-row{display:flex;align-items:center;gap:10px}
-  .time{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:38px;text-align:center}
-  .ctrl-row{display:flex;align-items:center;gap:2px;margin-top:2px}
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    display:flex;justify-content:center;
+    padding:0 12px calc(10px + env(safe-area-inset-bottom));
+    transition:transform .34s cubic-bezier(.4,0,.2,1), opacity .3s;
+    pointer-events:none;
+  }
+body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
+.player-in{
+    pointer-events:auto;
+    width:100%;max-width:680px;
+    background:var(--bar-bg);
+    -webkit-backdrop-filter:blur(16px) saturate(1.4);
+    backdrop-filter:blur(16px) saturate(1.4);
+    border:1px solid var(--hairline);
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    padding:7px 14px 8px;
+  }
+@media (min-width:761px){ .player-in{max-width:700px} }
+@media (min-width:1024px){ .player-in{max-width:800px} }
+@media (min-width:1600px){ .player-in{max-width:840px} }
+.seek-row{display:flex;align-items:center;gap:10px}
+.time{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:38px;text-align:center}
+.ctrl-row{display:flex;align-items:center;gap:2px;margin-top:2px}
+@media (max-width:560px){
     .now-playing{text-align:left;padding-left:12px}
-  .now-playing{
-  .now-playing small{display:block;font-family:-apple-system,sans-serif;font-size:10.5px;color:var(--muted);font-weight:500;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  }
+.now-playing{
+    flex:1;min-width:0;text-align:center;
+    font-family:"Noto Sans Gurmukhi",sans-serif;font-size:14.5px;font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;
+  }
+.now-playing small{display:block;font-family:-apple-system,sans-serif;font-size:10.5px;color:var(--muted);font-weight:500;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* on phones the title yields (it is already in the top bar) but the
+     hint line stays: it is the only place the app teaches its core
+     gesture — double-tap a word to play from there. The control row is
+     too crowded to fit it beside the buttons, so on phones it takes
+     its own full-width line under them (main's bottom padding absorbs
+     the extra height) */
+  @media (max-width:560px){
     .now-playing .np-title{display:none}
     .ctrl-row{flex-wrap:wrap}
     .now-playing{flex:1 0 100%;order:5;text-align:center;padding-top:2px}
     .now-playing small{white-space:normal}
-  .skip-btn{
-  .skip-btn:active{background:var(--accent-soft)}
-  .skip-btn.auto-btn{padding:0;border-radius:50%;display:grid;place-items:center;flex:none;margin-left:auto}
-  .auto-btn svg{width:20px;height:20px;flex:none}
+  }
+.skip-btn{
+    width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;
+  }
+.skip-btn:active{background:var(--accent-soft)}
+.skip-btn.auto-btn{padding:0;border-radius:50%;display:grid;place-items:center;flex:none;margin-left:auto}
+.auto-btn svg{width:20px;height:20px;flex:none}
+/* the follow toggle speaks the row's own language (Cook F1,
+     owner Nov 26): on = the soft fill every other button shows
+     while pressed, with the deep-gold icon — no ring, no
+     one-off size */
   .auto-btn.active{background:var(--accent-soft);color:var(--accent-strong)}
-  .skip-btn svg{width:23px;height:23px}
-  .play-btn{
-  .play-btn:active{transform:scale(.95)}
-  .play-btn svg{width:21px;height:21px}
-  @media (prefers-color-scheme: dark){.play-btn{color:#1c1406}}
-  .speed-wrap{flex:none;display:flex;align-items:center;margin-right:auto}
-  .speed-wrap select{
+/* shabad skip: roomier layouts only — the small portrait
+     player never carries them */
+  .sec-btn{display:none}
+@media (min-width:761px){ .sec-btn{display:grid} }
+@media (orientation:landscape) and (max-height:500px){ .sec-btn{display:grid} }
+.skip-btn svg{width:23px;height:23px}
+.play-btn{
+    width:47px;height:47px;flex:none;border-radius:50%;
+    background:var(--accent);color:#fff;display:grid;place-items:center;
+    box-shadow:0 3px 10px rgba(120,70,0,.30);
+  }
+.play-btn:active{transform:scale(.95)}
+.play-btn svg{width:21px;height:21px}
+@media (prefers-color-scheme: dark){.play-btn{color:#1c1406}}
+.speed-wrap{flex:none;display:flex;align-items:center;margin-right:auto}
+.speed-wrap select{
+    -webkit-appearance:none;appearance:none;
+    border:0;background:transparent;
+    padding:10px 4px;font-size:13.5px;font-weight:700;min-height:40px;color:var(--ink);
+    text-align:center;cursor:pointer;
+  }
+/* the slim player on small portrait (Cook V1, owner Nov 26):
+     tighter seek row, 40px buttons with airier gaps, the hint
+     held to one line — the card gives its height back to the
+     text. Placed after the base player rules so it wins. */
+  @media (max-width:560px){
     .player-in{padding:6px 12px 6px}
     .seek-row{gap:8px}
     .time{font-size:10.5px;min-width:32px}
+    input[type="range"]{height:20px}
     .ctrl-row{gap:4px}
     .play-btn{width:44px;height:44px}
     .skip-btn{width:40px;height:40px}
     .now-playing small{white-space:nowrap;font-size:10px}
+  }
+/* very small phones: tighten the gaps so the whole transport
+     still holds one row (the follow toggle must not wrap) */
+  @media (max-width:380px){
     .player-in{padding:6px 10px}
     .ctrl-row{gap:2px}
+  }
+/* ---------- landscape phones: chrome collapses to two slim rows ----------
+     A landscape phone is only ~360-410px tall; the portrait chrome (a
+     two-row top bar + a two-row player, ~204px) would eat over half the
+     screen and hide the Bani. So in landscape the top bar becomes ONE
+     row (mark + title + pager inline, subtitle yields) and the player
+     becomes ONE row (seek and controls side by side — landscape has the
+     width for it). Same controls, same order, same behaviour; only the
+     shape changes. Scoped to short viewports so tablets keep the
+     portrait layout. */
+  @media (orientation: landscape) and (max-height: 500px){
+    .topbar{display:flex;align-items:center}
+    .topbar-in{flex:0 1 auto;padding:5px 4px 5px 10px}
+    .brand{gap:7px;flex:0 0 auto}
+    .brand .ik{width:30px;height:30px;font-size:16px}
+    .brand h1{display:none}
+    .brand p{display:none}
     .now-playing{display:none}
+    .topbar .tbtn,.pager .tbtn{min-width:44px;min-height:44px}
     .ctrl-row button{min-width:44px;min-height:44px}
+    .pager{flex:1 1 auto;max-width:none;border-top:0;padding:5px 10px 5px 0;align-self:center}
+    .pager-btn{width:34px;height:34px;min-height:34px}
+    .pager-cur{min-height:30px}
+    main{padding-top:calc(62px + env(safe-area-inset-top));padding-bottom:118px}
+    .book-head{padding:16px 0 6px}
     .player{padding:0 10px calc(6px + env(safe-area-inset-bottom))}
     .player-in{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:14px}
     .seek-row{flex:1 1 auto;min-width:0}
@@ -1045,16 +1132,140 @@
     .skip-btn.auto-btn{width:38px;height:38px}
     .speed-wrap{height:33px}
     .speed-wrap select{min-height:33px}
-  .skip-btn:disabled{opacity:.28;cursor:default}
-  .skip-btn:disabled:active{background:transparent}
+    .quick{bottom:calc(8px + env(safe-area-inset-bottom))}
+  }
+.skip-btn:disabled{opacity:.28;cursor:default}
+.skip-btn:disabled:active{background:transparent}
+/* ============ LANDSCAPE: CONTROLS ON THE SIDES (owner, Nov 25) ============
+     Portrait keeps the top/bottom chrome at every size. In landscape
+     the reader and the audio bar stay CENTRED on the window, the
+     Recenter trio sits at the bottom centre where it always was,
+     and the chrome that belongs on a side lives in the empty RIGHT
+     side space \u2014 so the left side stays free for whatever comes
+     next (meanings, notes). The language is the phone landscape's,
+     the one the owner picked as the best of the set: a slim icon
+     rail down the right edge carrying navigation and reading
+     controls only, the Menu growing out of it as one compact unit,
+     the Ang pill travelling top centre with its own switchers.
+     Functional and minimal. Same controls, same behaviour; only
+     the arrangement is designed for the shape. */
+  @media (orientation:landscape) and (min-width:1024px) and (min-height:501px){
+    /* the desktop speaks the phone landscape's language: a slim
+       ICON RAIL down the right edge \u2014 \u0a74, Search, Library,
+       Menu, text size, Appearance, fullscreen \u2014 functional and
+       minimal, and it slides away
+       with the bars like the phone's */
+    .topbar{left:auto;right:0;top:0;bottom:0;width:60px;border-bottom:0;border-left:1px solid var(--hairline);padding-top:0;display:flex;flex-direction:column;background:var(--bg)}
+    body.bars-hidden .topbar{transform:translateX(110%)}
+    .topbar-in{flex:none;flex-direction:column;gap:8px;padding:12px 0 4px;align-items:center;max-width:none;width:60px;overflow:hidden}
+    .brand{flex:none}
+    .brand > div:not(.ik){display:none}
+    /* no Ang number in the strip — the Ang lives in the pill,
+       top centre, and nowhere else */
+    .pager{display:none}
+    /* the strip carries navigation and reading controls only \u2014
+       everything already in the audio bar stays in the audio bar */
+    .rail-x{display:grid}
+    .rail-sep{display:block;width:26px;height:1px;background:var(--hairline);margin:3px 0;flex:none}
+    .brand{order:0}
+    #searchBtn{order:1}
+    #railLibrary{order:2}
+    #libraryBtn{order:3}
+    .rail-sep.s1{order:4}
+    #railFontDown{order:5}
+    #railFontUp{order:6}
+    .rail-font{font:600 13px/1 "Inter",sans-serif}
+    #appBtn{order:7}
+    #fsBtn{order:8}
+    /* the pager's chevrons live with the Ang pill now, top centre */
+    #prevBtn,#nextBtn{display:none}
+    .ang-pill-btn{display:grid}
+    /* the reader and the audio bar stay CENTRED on the window;
+       the panel floats in the right margin, over the margin \u2014
+       and the Recenter trio is back at the bottom centre, where
+       it always was (its landscape override is simply gone) */
+    main{padding-top:14px}
     .player{left:0;right:0;top:auto;bottom:0;width:auto;padding:0 12px calc(10px + env(safe-area-inset-bottom));transform:none}
     .player-in{max-width:800px}
+    /* the quick cluster stands just left of the rail, on the
+       phone's own show/hide cycle */
+    .quick{right:76px;bottom:118px}
+    /* the Menu/Search panel grows OUT of the rail \u2014 one unit
+       with it \u2014 and inside it is the compact cut of the menu:
+       small headings, tight rows, controls full-width under their
+       labels, nothing oversized */
+    .sheet{left:auto;right:68px;top:12px;bottom:auto;width:280px;height:auto;max-height:min(520px,calc(100dvh - 24px));padding:0;transform:translateX(12px);opacity:0;pointer-events:none;border:1px solid var(--hairline);border-radius:18px;box-shadow:var(--shadow);transition:transform .3s cubic-bezier(.32,.72,.24,1),opacity .26s}
+    .sheet.open{transform:none;opacity:1;pointer-events:auto}
+    .sheet-in{max-width:none;padding:16px 16px 12px}
+    .sheet-head{margin-bottom:0}
+    .sheet-head h2{font-size:15px}
+    .sheet-close{width:30px;height:30px}
+    .sheet h3{margin:14px 0 2px;font-size:10.5px}
+    .menu-row{flex-wrap:wrap;padding:7px 0;row-gap:7px}
+    .menu-row .seg{flex:1 1 100%;order:3}
+    .menu-row .seg button{flex:1}
+    .menu-row .ang-go{flex:1 1 100%;order:3;text-align:center}
+    .menu-row #syncBtn{flex:1 1 100% !important}
+    .menu-label{font-size:13.5px}
+    .menu-note{font-size:11.5px;max-width:none}
+    .menu-navrow{margin-top:10px;padding:9px 11px;border-radius:12px}
+    .scrim.open{opacity:0;pointer-events:none}
+  }
+/* C5: mid-tier landscape (small laptop / large tablet, taller
+     than a phone) matched NEITHER rail block and fell back to
+     portrait chrome in a landscape window. It gets the desktop's
+     side language at its own measure: right rail, no pager, the
+     Ang pill carries the switchers. */
+  @media (orientation:landscape) and (min-width:761px) and (max-width:1023px) and (min-height:501px){
+    .topbar{left:auto;right:0;top:0;bottom:0;width:56px;border-bottom:0;border-left:1px solid var(--hairline);padding-top:0;display:flex;flex-direction:column;background:var(--bg)}
+    body.bars-hidden .topbar{transform:translateX(110%)}
+    .topbar-in{flex:none;flex-direction:column;gap:8px;padding:12px 0 4px;align-items:center;max-width:none;width:56px;overflow:hidden}
+    .brand{flex:none}
+    .brand > div:not(.ik){display:none}
+    .pager{display:none}
+    .rail-x{display:grid}
+    .rail-sep{display:block;width:26px;height:1px;background:var(--hairline);margin:3px 0;flex:none}
+    #prevBtn,#nextBtn{display:none}
+    .ang-pill-btn{display:grid}
+    main{max-width:700px;padding-top:14px}
     .player{left:0;right:0;top:auto;bottom:0;width:auto;padding:0 12px calc(10px + env(safe-area-inset-bottom));transform:none}
     .player-in{max-width:700px}
+    .quick{right:72px;bottom:118px}
+  }
+@media (orientation:landscape) and (min-width:1600px){
     .player-in{max-width:840px}
+    .topbar{width:68px}
+    .topbar-in{width:68px}
+    .topbar .fbtn{width:42px;height:42px}
+    .sheet{width:320px;right:76px}
+    .quick{right:84px}
+  }
+/* phone landscape: the top bar compacts into a slim icon rail on
+     the left; the one-row player stays at the bottom, clear of it */
+  @media (orientation:landscape) and (max-height:500px){
+    .topbar{left:0;right:auto;top:0;bottom:0;width:60px;border-bottom:0;border-right:1px solid var(--hairline);padding-top:0;display:flex;flex-direction:column;background:var(--bg)}
+    body.bars-hidden .topbar{transform:translateX(-110%)}
+    .topbar-in{flex:none;flex-direction:column;gap:8px;padding:10px 0 4px;align-items:center;max-width:none}
+    .brand{flex:none}
+    .pager{display:none}
+    /* with no switcher in the side bar, the pill carries its
+       chevrons here too — it is the Ang switcher in this layout */
+    .ang-pill-btn{display:grid}
+    main{padding-left:60px;padding-top:10px}
     .player{left:60px}
+    .float-pair{left:calc(50% + 30px)}
+    .ang-unit{left:calc(50% + 30px)}
+    /* the quick cluster is eight buttons: as a right-side column it
+       stands ~424px tall — taller than a landscape phone — and its
+       top buttons leave the screen (owner, Nov 28). Here it lies
+       along the bottom as one row instead; it only ever shows while
+       the bars (the player included) are hidden, so the bottom edge
+       is free, and right-anchored it stays clear of the left rail */
+    .quick{flex-direction:row;align-items:center}
+  }
   .w.pw{background:var(--accent-soft);border-radius:6px}
   main{padding-bottom:190px}
+  #updateBar{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:95;background:var(--accent-strong,#7a4d00);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14.5px;font-weight:600;box-shadow:0 6px 22px rgba(0,0,0,.28);cursor:pointer}
 </style>
 </head>
 <body>
@@ -1145,6 +1356,8 @@
     <div class="search-results" id="searchResults"></div>
   </div>
 </section>
+
+<button id="updateBar" hidden>A new build is ready — tap to refresh</button>
 
 <div class="player" id="player">
   <div class="player-in">
@@ -2121,6 +2334,59 @@ function mcOnLand(kind, id, l){
   else if(MC.lines[l]){ MC.startOffset = MC.lines[l].start; MC.curLine = l; mcPaint(); }
 }
 mcPaint();
+
+
+/* ---------- build identity + service worker (design §10.1/§10.2, §4.1) ---------- */
+var BUILD = "v5.4";
+function extractBuildToken(text){
+  if(!text) return null;
+  var m = /reader-build:([a-z0-9.\-]+)/.exec(text) || /BUILD\s*=\s*"([a-z0-9.\-]+)"/.exec(text);
+  return m ? m[1] : null;
+}
+var swReg = null, swWaiting = null;
+function showUpdateBar(){ var b = $("updateBar"); if(b) b.hidden = false; }
+function announceBuild(token){
+  if(!token || token === BUILD) return;
+  if(loadJSON("gr5-build-seen", "") === token) return;   /* once per build (§10.1 latch) */
+  saveJSON("gr5-build-seen", token);
+  showUpdateBar();
+}
+function checkBuild(){
+  if(location.protocol !== "https:" && location.hostname !== "127.0.0.1" && location.hostname !== "localhost") return;
+  fetch("index.html", { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : null; })
+    .then(function(t){ announceBuild(extractBuildToken(t)); })
+    .catch(function(){});
+  if(swReg) swReg.update().catch(function(){});
+}
+if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")){
+  navigator.serviceWorker.register("sw.js").then(function(reg){
+    swReg = reg;
+    if(reg.waiting && navigator.serviceWorker.controller){ swWaiting = reg.waiting; showUpdateBar(); }
+    reg.addEventListener("updatefound", function(){
+      var nw = reg.installing;
+      if(!nw) return;
+      nw.addEventListener("statechange", function(){
+        if(nw.state === "installed" && navigator.serviceWorker.controller){ swWaiting = nw; showUpdateBar(); }
+      });
+    });
+  }).catch(function(){});
+  var reloading = false, hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if(!hadController){ hadController = true; return; }   /* the first claim changes nothing */
+    if(reloading) return; reloading = true; location.reload();
+  });
+  navigator.serviceWorker.addEventListener("message", function(ev){ if(ev.data && ev.data.type === "sw-install-fail"){ /* logged, never hidden (§10.2) */ if(window.console) console.warn("sw install failed"); } });
+}
+$("updateBar").addEventListener("click", function(){
+  if(swWaiting){ swWaiting.postMessage({ type: "skipWaiting" }); setTimeout(function(){ location.reload(); }, 2000); }
+  else location.reload();
+});
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState !== "visible") return;
+  var last = +loadJSON("gr5-build-check", 0);
+  if(Date.now() - last > 600000){ saveJSON("gr5-build-check", Date.now()); checkBuild(); }
+});
+setInterval(checkBuild, 3600000);
 
 /* ---------- boot ---------- */
 applyFs(); applyAppr(); applyLayout();
