@@ -1388,90 +1388,191 @@ function onSettle(){
   }
 }
 
-/* ---------- search (vendored matcher; landings put the line in focus) ---------- */
-var matcher = null, recs = {}, searchSeq = 0;
-function ensureMatcher(){
-  if(matcher) return Promise.resolve(matcher);
-  return Promise.all([fetchJSON(SEARCH_BASE + "vocab.json"), fetchJSON(SEARCH_BASE + "trigrams.json"), fetchJSON(SEARCH_BASE + "manifest.json")])
-    .then(function(parts){
-      var sparse = [];
-      parts[2].shards.forEach(function(sh){ for(var i = sh.from; i <= sh.to; i++) sparse[i] = 1; });
-      matcher = { m: new PanktiMatcher.Matcher(parts[0], sparse, parts[1]), manifest: parts[2] };
-      return matcher;
-    });
-}
-function loadShard(sh){
-  if(recs[sh.file]) return Promise.resolve();
-  return fetchJSON(SEARCH_BASE + sh.file).then(function(rows){
-    var o = {}; rows.forEach(function(r){ o[r.id] = r; }); recs[sh.file] = o;
-  });
-}
-function ensureShards(ids){
-  return ensureMatcher().then(function(mk){
-    var need = {};
-    ids.forEach(function(id){ mk.manifest.shards.forEach(function(sh){ if(id >= sh.from && id <= sh.to) need[sh.file] = sh; }); });
-    return Promise.all(Object.keys(need).map(function(k){ return loadShard(need[k]); }));
-  });
-}
-function recordFor(id){
-  var files = Object.keys(recs);
-  for(var i = 0; i < files.length; i++){ var r = recs[files[i]][id]; if(r) return r; }
-  return null;
-}
-function runSearch(q){
-  var seq = ++searchSeq, st = $("searchStatus"), box = $("searchResults");
-  box.innerHTML = ""; st.textContent = "Searching…";
-  ensureMatcher().then(function(mk){
-    var heard = PanktiMatcher.foldHeard(q);
-    var cand = mk.m.candidates(heard);
-    if(!cand.length){ if(seq === searchSeq){ st.textContent = "No matches — try a few more words."; } return; }
-    ensureShards(cand).then(function(){
-      if(seq !== searchSeq) return;
-      var hits = mk.m.search(q, 40).map(function(h){ var r = recordFor(h.id); return r ? { r: r, score: h.score } : null; }).filter(Boolean);
-      if(!hits.length){ st.textContent = "No matches — try a few more words."; return; }
-      var strong = hits.filter(function(h){ return h.score >= LOW_CONF; });
-      var show = (strong.length ? strong : hits.slice(0, 5)).slice(0, 30);
-      st.textContent = hits.length + (strong.length ? " matches" : " matches — closest first, low confidence");
-      show.forEach(function(h){
-        var r = h.r;
+/* ---------- search: the original Reader's module, verbatim ----------
+   (from the shipped Reader build; only the two landing calls and the
+   sheet open/close were mapped onto this build's stream.) */
+function paNum(n){ return String(n).replace(/\d/g, function(d){ return "\u0A66\u0A67\u0A68\u0A69\u0A6A\u0A6B\u0A6C\u0A6D\u0A6E\u0A6F"[+d]; }); }
+function rlog(){}
+(function(){
+    var VS_BASE = "https://karamofficial.github.io/gurbani-voice-search/data/";
+    var sheetEl = $("searchSheet"), input = $("searchInput"), micBtn = $("searchMic"),
+        statusEl = $("searchStatus"), resultsEl = $("searchResults");
+    if(!sheetEl || !input) return;
+    var matcher = null, panktis = [], shardRanges = [], shardLoaded = {}, shardPromises = {}, initPromise = null;
+
+    function setStatus(msg){ statusEl.textContent = msg || ""; }
+    function fetchJSON(url){ return fetch(url).then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+    function ensureIndex(){
+      if(matcher) return Promise.resolve();
+      if(initPromise) return initPromise;
+      setStatus("Loading search…");
+      initPromise = Promise.all([fetchJSON(VS_BASE + "manifest.json"), fetchJSON(VS_BASE + "vocab.json"), fetchJSON(VS_BASE + "trigrams.json")])
+        .then(function(parts){
+          var manifest = parts[0], next = 0;
+          /* the index validates whole before any of it is used
+             (design §10.5): shard list present, every shard named
+             with a positive count, cumulative ranges monotonic, and
+             the total consistent where the manifest states one. A
+             corrupt index is refused, never half-used. */
+          var valid = !!(manifest && Array.isArray(manifest.shards) && manifest.shards.length);
+          if(valid){ for(var si = 0; si < manifest.shards.length; si++){ var shv = manifest.shards[si]; if(!shv || !shv.file || !(Number(shv.panktis) > 0)){ valid = false; break; } } }
+          if(valid && manifest.total != null && Number(manifest.total) > 0){
+            var tot = 0; manifest.shards.forEach(function(sh){ tot += Number(sh.panktis) || 0; });
+            if(tot !== Number(manifest.total)) valid = false;
+          }
+          var mtot = 0; if(manifest && Array.isArray(manifest.shards)) manifest.shards.forEach(function(sh){ mtot += Number(sh.panktis) || 0; });
+          try{ rlog(valid ? "info" : "error", "search.manifest", { shards: manifest && manifest.shards ? manifest.shards.length : 0, total: mtot, ok: valid }); }catch(e){}
+          if(!valid) throw new Error("bad search manifest");
+          manifest.shards.forEach(function(sh){ shardRanges.push({ file: sh.file, fromId: next, toId: next + sh.panktis - 1 }); next += sh.panktis; });
+          matcher = new window.PanktiMatcher.Matcher(parts[1], panktis, parts[2]);
+          setStatus("Type a few words, or tap the mic and recite.");
+        })
+        .catch(function(){ initPromise = null; setStatus("Search couldn't load — check your connection and try again."); });
+      return initPromise;
+    }
+    function shardForId(id){ for(var i = 0; i < shardRanges.length; i++){ if(id >= shardRanges[i].fromId && id <= shardRanges[i].toId) return shardRanges[i]; } return null; }
+    function loadShard(file){
+      if(shardLoaded[file]) return Promise.resolve();
+      if(shardPromises[file]) return shardPromises[file];
+      shardPromises[file] = fetchJSON(VS_BASE + file).then(function(rows){ rows.forEach(function(r){ panktis[r.id] = r; }); shardLoaded[file] = true; })
+        .catch(function(e){ delete shardPromises[file]; throw e; });   /* B10: never cache a rejection — the next search must be able to retry the shard */
+      return shardPromises[file];
+    }
+    function groupResults(raw){
+      var byKey = {}, order = [];
+      raw.forEach(function(r){
+        var p = panktis[r.id]; var key = p ? p.t : String(r.id);
+        if(!byKey[key]){ byKey[key] = { best: r, angs: [], banis: [] }; order.push(key); }
+        var g = byKey[key];
+        if(r.score > g.best.score) g.best = r;
+        /* locations are collected separately (Amendment 2026-11-30):
+           a line standing both in SGGS and in a Bani keeps BOTH */
+        if(r.bani){ if(!g.banis.some(function(x){ return x.id === r.bani; })) g.banis.push({ id: r.bani, pa: (p && p.pa) || r.bani, line: r.line }); }
+        else if(g.angs.indexOf(r.ang) === -1) g.angs.push(r.ang);
+      });
+      return order.map(function(k){ return byKey[k]; }).sort(function(a, b){ return b.best.score - a.best.score; }).slice(0, 10);
+    }
+    function cleanText(t){
+      return String(t || "").split(/\s+/).map(function(tok){ return tok.replace(/[;.,]/g, ""); }).filter(Boolean).join(" ");
+    }
+    function openHit(ang, line){
+      closeSearch();
+      openAng(ang, line);
+    }
+    /* the Bani twin of openHit (Amendment 2026-11-30): the hit line
+       becomes THAT Bani's own place + head in its own slot (never the
+       free-Ang slot, never another Bani's), pendingRestore carries it
+       into loadBani, and the Paath world stays untouched — the same
+       detour contract as an Ang hit, in the Bani's own records. */
+    function openBaniHit(baniId, line){
+      if(!baniById(baniId)) return;
+      closeSearch();
+      openBani(baniId, line);
+    }
+    function renderGroups(groups, foldedChars){
+      resultsEl.innerHTML = "";
+      if(!groups.length){ setStatus("No match yet — try a few more words of the line."); return; }
+      var top = groups[0].best.score;
+      setStatus((foldedChars < 8 || top < 0.50) ? "Best guesses — a few more words would sharpen it:" : groups.length + (groups.length === 1 ? " match" : " matches"));
+      groups.forEach(function(g){
+        var p = panktis[g.best.id]; if(!p) return;
+        var r = g.best;
         var b = document.createElement("button");
         b.className = "search-hit";
-        var t = document.createElement("span"); t.className = "sh-text"; t.textContent = r.t;
+        var t = document.createElement("span"); t.className = "sh-text"; t.textContent = cleanText(p.t);
         var m = document.createElement("span"); m.className = "sh-meta";
-        m.textContent = (r.a != null ? ("Ang " + r.a) : baniById(r.b).name) + " · line " + (r.l + 1);
+        /* the best location names the hit; every other location of the
+           same line is named too — a Bani location is never collapsed
+           into an Ang, nor an Ang into a Bani */
+        var main = r.bani ? ((p && p.pa) || r.bani) : "ਅੰਗ " + paNum(r.ang);
+        var others = [];
+        g.angs.forEach(function(x){ if(r.bani || x !== r.ang) others.push("ਅੰਗ " + paNum(x)); });
+        g.banis.forEach(function(x){ if(!r.bani || x.id !== r.bani) others.push(x.pa); });
+        m.textContent = main + (others.length ? " · also in " + others.join(", ") : "");
         b.appendChild(t); b.appendChild(m);
-        b.addEventListener("click", function(){
-          closeSheets();
-          if(r.a != null) openAng(r.a, r.l); else openBani(r.b, r.l);
-        });
-        box.appendChild(b);
+        b.addEventListener("click", function(){ if(r.bani) openBaniHit(r.bani, r.line); else openHit(r.ang, r.line); });
+        resultsEl.appendChild(b);
       });
+    }
+    var searching = false, queuedQuery = null;
+    function runSearch(text){
+      text = (text || "").trim();
+      if(!text) return;
+      if(searching){ queuedQuery = text; return; }   /* B11: keep the LATEST query — the reader kept typing; run it when this search lands */
+      searching = true;
+      ensureIndex().then(function(){
+        if(!matcher){ searching = false; return; }
+        setStatus("Searching…");
+        var heard = window.PanktiMatcher.foldHeard(text);
+        var candIds = [];
+        try{ candIds = matcher.candidates(heard); }catch(e){}
+        var files = {}, list = [];
+        candIds.forEach(function(id){ var sh = shardForId(id); if(sh && !files[sh.file]){ files[sh.file] = true; list.push(sh.file); } });
+        Promise.all(list.map(loadShard)).then(function(){
+          var raw = matcher.search(text, 30).filter(function(r){ return panktis[r.id]; });
+          renderGroups(groupResults(raw), heard.join("").length);
+        }).catch(function(){ setStatus("Search failed — check your connection and try again."); })
+        .then(function(){ searching = false; if(queuedQuery){ var q = queuedQuery; queuedQuery = null; runSearch(q); } });
+      });
+    }
+
+    /* voice: finals only, never displayed — a final result just searches */
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var recog = null, listening = false;
+    function paintMic(){ micBtn.style.display = SR ? "" : "none"; }
+    paintMic();
+    if(SR){
+      recog = new SR();
+      recog.lang = "pa-IN"; recog.interimResults = false; recog.continuous = false; recog.maxAlternatives = 1;
+      recog.onresult = function(ev){
+        var finals = [];
+        for(var i = 0; i < ev.results.length; i++){ if(ev.results[i].isFinal) finals.push(ev.results[i][0].transcript.trim()); }
+        var text = finals.filter(Boolean).join(" ");
+        if(text) runSearch(text);
+      };
+      recog.onend = function(){ listening = false; micBtn.classList.remove("listening"); micBtn.setAttribute("aria-label", "Recite a pankti"); if(!searching && matcher) setStatus("Type a few words, or tap the mic and recite."); };
+      recog.onerror = function(ev){
+        listening = false; micBtn.classList.remove("listening");
+        setStatus({ "not-allowed": "Microphone permission was denied — allow the mic, or type the line.",
+                    "no-speech": "Nothing heard — tap the mic and recite again, a little closer.",
+                    "audio-capture": "No microphone found — type the line instead.",
+                    "network": "Voice needs a network connection — check it, or type the line." }[ev.error]
+                  || "Voice didn't work that time — tap to retry, or type the line.");
+      };
+      micBtn.addEventListener("click", function(){
+        if(listening){ try{ recog.stop(); }catch(e){} return; }
+        ensureIndex().then(function(){
+          try{ recog.start(); listening = true; micBtn.classList.add("listening"); micBtn.setAttribute("aria-label", "Listening — tap to stop"); setStatus("Listening… recite the line."); }
+          catch(e){}
+        });
+      });
+    }
+
+    var debounce = null;
+    input.addEventListener("input", function(){
+      clearTimeout(debounce);
+      var v = input.value;
+      if(v.trim().length < 3){ return; }
+      debounce = setTimeout(function(){ runSearch(v); }, 400);
     });
-  }).catch(function(){ if(seq === searchSeq) st.textContent = "Search could not load — check your connection."; });
-}
-var searchTimer = null;
-$("searchInput").addEventListener("input", function(){
-  clearTimeout(searchTimer);
-  var q = $("searchInput").value.trim();
-  if(q.length < 2){ $("searchStatus").textContent = "Type a few words, or tap the mic and recite."; $("searchResults").innerHTML = ""; return; }
-  searchTimer = setTimeout(function(){ runSearch(q); }, 350);
-});
-$("searchBtn").addEventListener("click", function(){ openSheet($("searchSheet")); setTimeout(function(){ $("searchInput").focus(); }, 250); });
-var recog = null;
-$("searchMic").addEventListener("click", function(){
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR){ toast("Voice search is not available in this browser"); return; }
-  if(recog){ recog.stop(); return; }
-  recog = new SR(); recog.lang = "pa-IN"; recog.interimResults = false;
-  $("searchMic").classList.add("listening"); $("searchStatus").textContent = "Listening… recite the pankti";
-  recog.onresult = function(ev){
-    var txt = ev.results[0][0].transcript;
-    $("searchInput").value = txt; runSearch(txt);
-  };
-  recog.onend = function(){ recog = null; $("searchMic").classList.remove("listening"); };
-  recog.onerror = function(){ recog = null; $("searchMic").classList.remove("listening"); $("searchStatus").textContent = "Could not hear that — try typing."; };
-  try { recog.start(); } catch(e){ recog = null; $("searchMic").classList.remove("listening"); }
-});
+    input.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); runSearch(input.value); } });
+
+    function openSearch(){
+      paintMic();
+      openSheet(sheetEl);
+      ensureIndex();
+      setTimeout(function(){ try{ input.focus({ preventScroll: true }); }catch(e){ try{ input.focus(); }catch(_){} } }, 380);
+    }
+    function closeSearch(){
+      sheetEl.classList.remove("open");
+      if(!document.querySelector(".sheet.open")) $("scrim").classList.remove("open");
+      if(listening && recog){ try{ recog.stop(); }catch(e){} }
+    }
+    $("searchBtn").addEventListener("click", openSearch);
+    $("searchClose").addEventListener("click", closeSearch);
+    scrim.addEventListener("click", closeSearch);
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape" && sheetEl.classList.contains("open")) closeSearch(); });
+  })();
 
 /* ---------- boot ---------- */
 applyFs(); applyAppr(); applyLayout(); updateChrome();
