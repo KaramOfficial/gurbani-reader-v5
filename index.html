@@ -1112,7 +1112,8 @@ var BANIS = [
   { id: "anand", name: "ਅਨੰਦੁ ਸਾਹਿਬ", folder: "anand-sahib", file: "anand_sahib" },
   { id: "rehraas", name: "ਰਹਰਾਸਿ ਸਾਹਿਬ", folder: "rehraas-sahib", file: "rehraas_sahib" },
   { id: "sohila", name: "ਕੀਰਤਨ ਸੋਹਿਲਾ", folder: "kirtan-sohila", file: "kirtan_sohila" },
-  { id: "sukhmani", name: "ਸੁਖਮਨੀ ਸਾਹਿਬ", folder: "sukhmani-sahib", file: "sukhmani_sahib" }
+  { id: "sukhmani", name: "ਸੁਖਮਨੀ ਸਾਹਿਬ", folder: "sukhmani-sahib", file: "sukhmani_sahib" },
+  { id: "asa", name: "ਆਸਾ ਦੀ ਵਾਰ", folder: "asa-di-vaar", file: "asa_di_vaar" }
 ];
 var FONT_SIZES = [20, 22, 24, 26, 29, 32, 36, 40, 44, 48];
 var MAX_SECTIONS = 9, LOW_CONF = 0.50;
@@ -1270,7 +1271,7 @@ function openAng(ang, lineIdx){ return goTo("ang", ang, lineIdx || 0); }
 function openBani(id, lineIdx){ return goTo("bani", id, lineIdx || 0); }
 
 /* ---------- focus line ---------- */
-function focusZoneY(){ return $("topbar").offsetHeight + 14; }
+function focusZoneY(){ return $("topbar").offsetHeight + 84; }
 function setCurrent(el){
   if(currentLineEl === el) return;
   if(currentLineEl) currentLineEl.classList.remove("current");
