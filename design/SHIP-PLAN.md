@@ -66,7 +66,25 @@ small. This phase is the surface only: no audio, no search yet.
 - Gate rows: test_search_bani + the search rows. **V5.1–V5.3 together
   complete the owner's "reader and search with the UI and theme."**
 
-## Phase 4 — V5.4: Sync (places that cannot be lost)
+## Phase 3.5 — Offline & the service worker (pulled forward, Gemini fold-in)
+
+*Folded 2026-11-30 from the Gemini adversarial review of this plan
+(briefed with the owner model, subtraction first). Gemini's sequencing
+point stands: the main-link promotion must not precede proven
+caching/cold-start behaviour on the phone. So the service worker +
+build-identity machinery (§10.1/§10.2) and the data/audio cache
+posture (§4.2) land HERE — after the player, before sync — as their
+own small version (V5.4), and the soak on the owner's phone gates the
+promotion in Phase 4. Gemini's subtraction points on presence and
+library depth were considered and NOT adopted: both trace to owner
+rulings (stop-other-screens and the lease, 2026-11-26→30; undelete,
+2026-11-30) that the short owner-model brief did not carry — the
+rulings govern. Its decode-once caution is answered by the design
+itself (§3's per-file guards + the chunked-Bani virtual track); its
+scroll/tracker boundary point is already §10.10 + §6's manual hold,
+designed together.*
+
+## Phase 4 — V5.5: Sync (places that cannot be lost)
 
 - The store + sync floor (§§1–2, §4, §5): per-section records on the
   sec_*/rec_* channels, server-anchored activity time, the journal,
@@ -79,7 +97,7 @@ small. This phase is the surface only: no audio, no search yet.
   test_bootland, test_final sync rows. **Promotion to the canonical
   link happens at this phase's ship.**
 
-## Phase 5 — V5.5: Presence & the playback lease
+## Phase 5 — V5.6: Presence & the playback lease
 
 - Presence per A6: `presence/{uid}/devices/{cid}`, whole-entry writes,
   `exp` + TTL posture; ship-time console steps (rules grant for the
@@ -92,16 +110,16 @@ small. This phase is the surface only: no audio, no search yet.
 - Gate rows: the presence/lease row group (stub migration to the A6
   shape lands in this phase, with the suites).
 
-## Phase 6 — V5.6: Library depth
+## Phase 6 — V5.7: Library depth
 
 - Undelete (row 96), erase + Delete-my-cloud-record with the cloud cut
   (row 97, §5.3 step 6), per-dataset erase, tombstone honesty (§1.2).
 - Gate rows: R-undelete, R-erasedata, catalogue rows.
 
-## Phase 7 — V5.7: The remaining surface
+## Phase 7 — V5.8: The remaining surface
 
-- Night focus falloff (§6), the service worker + build-identity
-  machinery (§10.1/§10.2), remaining §10 surfaces.
+- Night focus falloff (§6) and the remaining §10 surfaces. (The
+  service worker + build-identity machinery moved to Phase 3.5.)
 - Gate rows: the remaining matrix rows. At this phase the full matrix
   (rows 1–106) stands green in CI — the design is fully built.
 
