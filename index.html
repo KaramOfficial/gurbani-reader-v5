@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="pa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gurbani Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gurmukhi:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf7f0; --surface:#fffdf8; --text:#211d16; --muted:#8a7f6a; --line:#e7dfcd;
+  --accent:#a87b1f; --vmaj:#A0728E; --vjam:#C9A634; --vtham:#D18D5B;
+  --hl:#f3e3b3; --bar:rgba(255,253,248,.92); --sheet:#fffdf8; --shadow:0 8px 30px rgba(60,45,10,.18);
+  --fs:24px;
+}
+html[data-appr="night"]{
+  --bg:#14110c; --surface:#1d1913; --text:#ece4d1; --muted:#9a8d74; --line:#37301f;
+  --accent:#d9a83f; --hl:#4a3a12; --bar:rgba(20,17,12,.92); --sheet:#1d1913; --shadow:0 8px 30px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html{overflow-anchor:none}
+body{margin:0; background:var(--bg); color:var(--text); font-family:"Noto Sans Gurmukhi",system-ui,sans-serif;}
+button{font-family:inherit; color:inherit; background:none; border:none; cursor:pointer}
+#topbar{position:fixed; inset:0 0 auto 0; z-index:40; background:var(--bar); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line); padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+  display:flex; align-items:center; gap:10px}
+#topbar .mark{font-size:26px; color:var(--accent); line-height:1; font-weight:700}
+#topbar .tt{flex:1; min-width:0}
+#topbar .tt b{display:block; font-size:15px; letter-spacing:.2px}
+#topbar .tt span{display:block; font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.icobtn{width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:19px}
+.icobtn:active{background:var(--line)}
+#stream{padding:calc(76px + env(safe-area-inset-top)) 0 150px}
+section{padding:0 18px}
+.sec-sep{display:flex; align-items:center; gap:12px; margin:26px 2px 14px; color:var(--muted); font-size:13.5px}
+.sec-sep:before,.sec-sep:after{content:""; flex:1; border-top:1px solid var(--line)}
+.bani-head{text-align:center; margin:30px 0 10px}
+.bani-head .bn{font-size:calc(var(--fs) * 1.15); font-weight:700}
+.line{font-size:var(--fs); line-height:1.75; padding:2px 6px; border-radius:8px; scroll-margin-top:36vh; overflow-wrap:break-word}
+.line .w{white-space:pre-wrap}
+.line.focus{background:var(--hl)}
+.w.vmaj{color:var(--vmaj)} .w.vjam{color:var(--vjam)} .w.vtham{color:var(--vtham)}
+body[data-layout="para"] .line{display:inline; padding:0}
+body[data-layout="para"] .line .w{}
+.para-wrap{font-size:var(--fs); line-height:1.9}
+.spacer{width:100%}
+.sentinel{height:2px}
+#bottombar{position:fixed; inset:auto 0 0 0; z-index:40; background:var(--bar); backdrop-filter:blur(10px);
+  border-top:1px solid var(--line); padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  display:flex; align-items:center; justify-content:space-between; gap:4px}
+.bbtn{min-width:44px; height:44px; padding:0 10px; border-radius:22px; font-size:16px; display:flex; align-items:center; justify-content:center; gap:4px}
+.bbtn:active{background:var(--line)}
+.bbtn.small{font-size:14px}
+#pill{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(74px + env(safe-area-inset-bottom)); z-index:41;
+  background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:999px;
+  padding:8px 18px; font-size:15.5px; font-weight:600}
+#backdrop{position:fixed; inset:0; background:rgba(20,15,5,.45); z-index:50; opacity:0; pointer-events:none; transition:opacity .18s}
+#backdrop.on{opacity:1; pointer-events:auto}
+.sheet{position:fixed; left:0; right:0; bottom:0; z-index:51; background:var(--sheet); border-radius:20px 20px 0 0;
+  box-shadow:var(--shadow); transform:translateY(105%); transition:transform .22s ease; max-height:82vh; display:flex; flex-direction:column;
+  padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet.on{transform:translateY(0)}
+.sheet h3{margin:2px 0 10px; font-size:16px}
+.sheet .sub{color:var(--muted); font-size:13px; margin:-6px 0 10px}
+.rowitem{display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:13px 8px; font-size:17px; border-bottom:1px solid var(--line)}
+.rowitem:last-child{border-bottom:none}
+.rowitem .en{margin-left:auto; color:var(--muted); font-size:13px}
+.seg{display:flex; border:1px solid var(--line); border-radius:12px; overflow:hidden}
+.seg button{flex:1; padding:10px 4px; font-size:14.5px}
+.seg button.sel{background:var(--accent); color:#fff}
+.setrow{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 2px; border-bottom:1px solid var(--line); font-size:15.5px}
+.setrow:last-child{border-bottom:none}
+#searchInput,#angInput{width:100%; font-family:inherit; font-size:18px; padding:12px 14px; border:1px solid var(--line);
+  border-radius:12px; background:var(--bg); color:var(--text); outline:none}
+#searchStatus{font-size:13px; color:var(--muted); min-height:18px; margin:8px 2px}
+#results{overflow-y:auto; -webkit-overflow-scrolling:touch}
+.res{padding:11px 8px; border-bottom:1px solid var(--line); cursor:pointer}
+.res:last-child{border-bottom:none}
+.res .rt{font-size:17.5px; line-height:1.6}
+.res .rl{color:var(--muted); font-size:13px; margin-top:3px}
+.searchrow{display:flex; gap:8px}
+.searchrow #searchInput{flex:1}
+#micBtn{display:none; width:48px; border:1px solid var(--line); border-radius:12px; font-size:19px}
+#toast{position:fixed; left:50%; transform:translateX(-50%) translateY(20px); bottom:calc(140px + env(safe-area-inset-bottom));
+  background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:12px; padding:10px 16px;
+  font-size:14.5px; z-index:60; opacity:0; pointer-events:none; transition:all .2s}
+#toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+#loading{text-align:center; color:var(--muted); padding:40px 0; font-size:15px}
+@media (min-width:760px){ section{max-width:760px; margin:0 auto} }
+</style>
+</head>
+<body data-layout="lines">
+<header id="topbar">
+  <div class="mark">ੴ</div>
+  <div class="tt"><b>Gurbani Reader</b><span id="ctxline">ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ</span></div>
+  <button class="icobtn" id="searchBtn" aria-label="Search">⌕</button>
+  <button class="icobtn" id="apprBtn" aria-label="Appearance">☾</button>
+  <button class="icobtn" id="libBtn" aria-label="Library">☰</button>
+</header>
+
+<main id="stream"><div id="loading">Loading…</div></main>
+<div id="pill" role="button">ਅੰਗ ੧</div>
+
+<nav id="bottombar">
+  <button class="bbtn" id="prevBtn" aria-label="Previous">‹</button>
+  <button class="bbtn small" id="fsDown">A−</button>
+  <button class="bbtn small" id="layoutBtn">Lines</button>
+  <button class="bbtn small" id="fsUp">A+</button>
+  <button class="bbtn" id="nextBtn" aria-label="Next">›</button>
+</nav>
+
+<div id="backdrop"></div>
+
+<div class="sheet" id="libSheet">
+  <h3>ਨਿਤਨੇਮ</h3>
+  <div id="baniList"></div>
+  <h3 style="margin-top:16px">ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ</h3>
+  <button class="rowitem" id="sggsRow">ਅੰਗ ਖੋਲ੍ਹੋ <span class="en">Open an Ang</span></button>
+  <div class="setrow"><span>Appearance</span>
+    <div class="seg" id="apprSeg" style="min-width:190px">
+      <button data-a="day">Day</button><button data-a="auto">Auto</button><button data-a="night">Night</button>
+    </div>
+  </div>
+  <div class="setrow"><span>Text size</span>
+    <div><button class="bbtn small" id="fsDown2">A−</button><button class="bbtn small" id="fsUp2">A+</button></div>
+  </div>
+  <div class="setrow"><span>Layout</span>
+    <div class="seg" id="layoutSeg" style="min-width:170px">
+      <button data-l="lines">Lines</button><button data-l="para">Paragraph</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="jumpSheet">
+  <h3>ਅੰਗ ਖੋਲ੍ਹੋ</h3>
+  <div class="sub">Type an Ang number (1 – 1430)</div>
+  <input id="angInput" type="number" inputmode="numeric" min="1" max="1430" placeholder="e.g. ੧੬੫ / 165">
+  <button class="rowitem" id="angGo" style="justify-content:center; font-weight:700; color:var(--accent)">Open</button>
+</div>
+
+<div class="sheet" id="searchSheet">
+  <h3>ਪੰਕਤੀ ਖੋਜ</h3>
+  <div class="searchrow">
+    <input id="searchInput" type="text" placeholder="Type in Gurmukhi or English, or recite…" autocomplete="off">
+    <button id="micBtn" aria-label="Voice search">🎤</button>
+  </div>
+  <div id="searchStatus"></div>
+  <div id="results"></div>
+</div>
+
+<div id="toast"></div>
+
+<script src="search-transliterate.js"></script>
+<script src="search-matcher.js"></script>
+<script>
+"use strict";
+/* Gurbani Reader — V5.1 (explore + search). Built from design/DESIGN-FINAL.md
+   per design/SHIP-PLAN.md Phase 1+3 quick build (owner, 2026-11-30):
+   reading surface + pankti search with targeted landings. No audio. */
+var CHECKER = "https://karamofficial.github.io/gurbani-checker/";
+var SEARCH_DATA = "https://karamofficial.github.io/gurbani-voice-search/data/";
+var BANIS = [
+  {id:"japji",   name:"ਜਪੁਜੀ ਸਾਹਿਬ",        folder:"japji-sahib",        file:"japji_sahib",        chain:0},
+  {id:"jaap",    name:"ਜਾਪੁ ਸਾਹਿਬ",          folder:"jaap-sahib",         file:"jaap_sahib",         chain:1},
+  {id:"tav",     name:"ਤ੍ਵਪ੍ਰਸਾਦਿ ਸ੍ਵਯੇ",     folder:"tav-prasad-savaiye", file:"tav_prasad_savaiye", chain:2},
+  {id:"chaupai", name:"ਚੌਪਈ ਸਾਹਿਬ",         folder:"chaupai-sahib",      file:"chaupai_sahib",      chain:3},
+  {id:"anand",   name:"ਅਨੰਦੁ ਸਾਹਿਬ",         folder:"anand-sahib",        file:"anand_sahib",        chain:4},
+  {id:"sukhmani",name:"ਸੁਖਮਨੀ ਸਾਹਿਬ",        folder:"sukhmani-sahib",     file:"sukhmani_sahib",     chain:5},
+  {id:"rehraas", name:"ਰਹਰਾਸਿ ਸਾਹਿਬ",        folder:"rehraas-sahib",      file:"rehraas_sahib",      chain:-1},
+  {id:"sohila",  name:"ਕੀਰਤਨ ਸੋਹਿਲਾ",        folder:"kirtan-sohila",      file:"kirtan_sohila",      chain:-1}
+];
+var BANI_BY_ID = {}; BANIS.forEach(function(b){ BANI_BY_ID[b.id] = b; });
+var FS_STEPS = [20,22,24,26,29,32,36,40,44,48];
+var GD = ["੦","੧","੨","੩","੪","੫","੬","੭","੮","੯"];
+function gnum(n){ return String(n).replace(/[0-9]/g, function(d){ return GD[+d]; }); }
+function $(id){ return document.getElementById(id); }
+function lsGet(k, d){ try { var v = localStorage.getItem("gr5-" + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } }
+function lsSet(k, v){ try { localStorage.setItem("gr5-" + k, JSON.stringify(v)); } catch(e){} }
+
+/* ---------- settings ---------- */
+var fsIdx = lsGet("fs", 2), appr = lsGet("appr", "auto"), layout = lsGet("layout", "lines");
+function applyFs(){ document.documentElement.style.setProperty("--fs", FS_STEPS[fsIdx] + "px"); lsSet("fs", fsIdx); }
+function applyAppr(){
+  var night = appr === "night" || (appr === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-appr", night ? "night" : "day");
+  $("apprBtn").textContent = night ? "☀" : "☾";
+  Array.prototype.forEach.call(document.querySelectorAll("#apprSeg button"), function(b){ b.classList.toggle("sel", b.getAttribute("data-a") === appr); });
+  lsSet("appr", appr);
+}
+function applyLayout(){
+  document.body.setAttribute("data-layout", layout);
+  $("layoutBtn").textContent = layout === "lines" ? "Lines" : "Para";
+  Array.prototype.forEach.call(document.querySelectorAll("#layoutSeg button"), function(b){ b.classList.toggle("sel", b.getAttribute("data-l") === layout); });
+  lsSet("layout", layout);
+  renderAllSections();
+}
+
+/* ---------- data ---------- */
+var chunkCache = {}, baniCache = {};
+function fetchJSON(url){ return fetch(url).then(function(r){ if(!r.ok) throw new Error(r.status + " " + url); return r.json(); }); }
+function chunkRange(ang){ var a = Math.floor((ang - 1) / 100) * 100 + 1; return [a, Math.min(1430, a + 99)]; }
+function loadAng(ang){
+  var rg = chunkRange(ang), key = rg[0] + "-" + rg[1];
+  if(!chunkCache[key]) chunkCache[key] = fetchJSON(CHECKER + "chunks/chunk-" + key + ".json");
+  return chunkCache[key].then(function(ch){ var a = ch.angs[String(ang)]; if(!a) throw new Error("Ang " + ang + " missing"); return a.lines; });
+}
+function loadBani(id){
+  if(!baniCache[id]){
+    var b = BANI_BY_ID[id];
+    baniCache[id] = fetchJSON(CHECKER + "data/" + b.folder + "/" + b.file + ".json").then(function(d){
+      var out = []; (d.sections || []).forEach(function(s){ (s.lines || []).forEach(function(l){ out.push(l); }); });
+      return out;
+    });
+  }
+  return baniCache[id];
+}
+
+/* ---------- rendering ---------- */
+var streamEl = $("stream");
+function renderLineText(el, text){
+  el.textContent = "";
+  String(text).split(/\s+/).forEach(function(tok){
+    if(!tok) return;
+    var cls = "", last = tok.charAt(tok.length - 1);
+    if(last === ";"){ cls = "vmaj"; tok = tok.slice(0, -1); }
+    else if(last === ","){ cls = "vjam"; tok = tok.slice(0, -1); }
+    else if(last === "."){ cls = "vtham"; tok = tok.slice(0, -1); }
+    if(!tok) return;
+    var s = document.createElement("span");
+    s.className = "w" + (cls ? " " + cls : ""); s.textContent = tok + " ";
+    el.appendChild(s);
+  });
+}
+function buildSection(kind, id, lines){
+  var sec = document.createElement("section");
+  sec.setAttribute("data-kind", kind); sec.setAttribute("data-id", String(id));
+  if(kind === "ang"){
+    var sep = document.createElement("div"); sep.className = "sec-sep";
+    sep.textContent = "ਅੰਗ " + gnum(id) + " · Ang " + id; sec.appendChild(sep);
+  } else {
+    var head = document.createElement("div"); head.className = "bani-head";
+    var bn = document.createElement("div"); bn.className = "bn"; bn.textContent = BANI_BY_ID[id].name; head.appendChild(bn);
+    sec.appendChild(head);
+  }
+  var wrap = document.createElement("div"); if(layout === "para") wrap.className = "para-wrap";
+  lines.forEach(function(l, i){
+    var d = document.createElement("div"); d.className = "line"; d.setAttribute("data-idx", i);
+    renderLineText(d, l.text);
+    d.addEventListener("click", function(){ setFocusLine(sec, i); });
+    wrap.appendChild(d);
+  });
+  sec.appendChild(wrap);
+  sec._lines = lines;
+  return sec;
+}
+
+/* ---------- stream ---------- */
+var world = "ang";                 // "ang" | "bani"
+var sections = [];                 // [{key, el, kind, id}]
+var loading = {};
+function keyOf(kind, id){ return kind + ":" + id; }
+function nextId(kind, id){
+  if(kind === "ang") return id < 1430 ? id + 1 : null;
+  var b = BANI_BY_ID[id]; if(!b || b.chain < 0) return null;
+  var n = BANIS.filter(function(x){ return x.chain === b.chain + 1; })[0]; return n ? n.id : null;
+}
+function prevId(kind, id){
+  if(kind === "ang") return id > 1 ? id - 1 : null;
+  var b = BANI_BY_ID[id]; if(!b || b.chain < 0) return null;
+  var n = BANIS.filter(function(x){ return x.chain === b.chain - 1; })[0]; return n ? n.id : null;
+}
+function sectionIndex(key){ for(var i = 0; i < sections.length; i++) if(sections[i].key === key) return i; return -1; }
+function ensureSection(kind, id, where, targetLine){
+  var key = keyOf(kind, id);
+  var ix = sectionIndex(key);
+  if(ix >= 0){ if(targetLine != null) scrollToLine(sections[ix], targetLine); return Promise.resolve(sections[ix]); }
+  if(loading[key]) return loading[key];
+  var p = (kind === "ang" ? loadAng(id) : loadBani(id)).then(function(lines){
+    delete loading[key];
+    var sec = buildSection(kind, id, lines);
+    var entry = { key: key, el: sec, kind: kind, id: id };
+    if(where === "prepend" && sections.length) streamEl.insertBefore(sec, sections[0].el);
+    else streamEl.insertBefore(sec, botSentinel);
+    if(where === "prepend") sections.unshift(entry); else sections.push(entry);
+    trimSections();
+    if(targetLine != null) scrollToLine(entry, targetLine);
+    return entry;
+  }).catch(function(e){ delete loading[key]; toast("Could not load — check your connection"); throw e; });
+  loading[key] = p; return p;
+}
+function trimSections(){
+  while(sections.length > 9){
+    // collapse the end farthest from the current section
+    var cur = currentSectionEntry();
+    var ci = cur ? sections.indexOf(cur) : 0;
+    var dropIx = (ci <= sections.length / 2) ? sections.length - 1 : 0;
+    var drop = sections[dropIx];
+    var sp = document.createElement("div"); sp.className = "spacer";
+    sp.style.height = drop.el.offsetHeight + "px";
+    sp.setAttribute("data-kind", drop.kind); sp.setAttribute("data-id", String(drop.id)); sp._spacer = true;
+    drop.el.replaceWith(sp); drop.el = sp; drop.spacer = true;
+  }
+}
+function unspacer(entry){
+  if(!entry.spacer) return Promise.resolve(entry);
+  return (entry.kind === "ang" ? loadAng(entry.id) : loadBani(entry.id)).then(function(lines){
+    var sec = buildSection(entry.kind, entry.id, lines);
+    entry.el.replaceWith(sec); entry.el = sec; entry.spacer = false;
+    return entry;
+  });
+}
+function currentSectionEntry(){
+  var y = window.innerHeight * 0.35, best = null;
+  for(var i = 0; i < sections.length; i++){
+    var r = sections[i].el.getBoundingClientRect();
+    if(r.top <= y && r.bottom > y){ best = sections[i]; break; }
+    if(r.top > y) break;
+  }
+  return best || sections[0] || null;
+}
+function scrollToLine(entry, idx){
+  unspacer(entry).then(function(e){
+    var line = e.el.querySelector('.line[data-idx="' + idx + '"]');
+    if(line){ line.scrollIntoView({block: "start"}); flashLine(line); }
+  });
+}
+function flashLine(line){
+  Array.prototype.forEach.call(document.querySelectorAll(".line.focus"), function(x){ x.classList.remove("focus"); });
+  if(line) line.classList.add("focus");
+}
+function setFocusLine(secEl, idx){
+  var line = secEl.querySelector('.line[data-idx="' + idx + '"]');
+  flashLine(line);
+  var kind = secEl.getAttribute("data-kind"), id = secEl.getAttribute("data-id");
+  savePlace(kind, kind === "ang" ? +id : id, idx);
+}
+function renderAllSections(){
+  sections.forEach(function(e){
+    if(e.spacer) return;
+    var fresh = buildSection(e.kind, e.id, e.el._lines || []);
+    // rebuild lines only: reuse stored lines from the old element's section data
+    e.el.replaceWith(fresh); e.el = fresh;
+  });
+}
+
+/* sentinels: load neighbours on approach — IntersectionObserver, not scroll handlers */
+var topSentinel = document.createElement("div"); topSentinel.className = "sentinel";
+var botSentinel = document.createElement("div"); botSentinel.className = "sentinel";
+var io = new IntersectionObserver(function(entries){
+  entries.forEach(function(en){
+    if(!en.isIntersecting) return;
+    var first = sections[0], last = sections[sections.length - 1];
+    if(en.target === botSentinel && last){ var n = nextId(last.kind, last.id); if(n != null) ensureSection(last.kind, n, "append"); }
+    if(en.target === topSentinel && first){
+      var pv = prevId(first.kind, first.id);
+      if(pv != null){
+        var anchorEl = first.el, before = anchorEl.getBoundingClientRect().top;
+        ensureSection(first.kind, pv, "prepend").then(function(){
+          // compensate by the anchor section's exact displacement
+          window.scrollBy(0, anchorEl.getBoundingClientRect().top - before);
+        }).catch(function(){});
+      }
+    }
+  });
+}, {rootMargin: "120% 0px 120% 0px"});
+
+/* ---------- place (device-local) ---------- */
+var place = lsGet("place", {kind: "ang", id: 1, line: 0});
+function savePlace(kind, id, line){ place = {kind: kind, id: id, line: line || 0}; lsSet("place", place); }
+var settleTimer = null;
+window.addEventListener("scroll", function(){
+  // scroll handler only schedules a settle — no per-frame work (§10.10)
+  if(settleTimer) clearTimeout(settleTimer);
+  settleTimer = setTimeout(onSettle, 220);
+}, {passive: true});
+function onSettle(){
+  var cur = currentSectionEntry(); if(!cur) return;
+  if(cur.kind === "ang"){ $("pill").textContent = "ਅੰਗ " + gnum(cur.id); $("ctxline").textContent = "ਸ੍ਰੀ ਗੁਰੂ ਗ੍ਰੰਥ ਸਾਹਿਬ ਜੀ"; }
+  else { $("pill").textContent = BANI_BY_ID[cur.id].name; $("ctxline").textContent = BANI_BY_ID[cur.id].name; }
+  if(!cur.spacer){
+    var y = window.innerHeight * 0.35, lines = cur.el.querySelectorAll(".line"), found = 0;
+    for(var i = 0; i < lines.length; i++){ var r = lines[i].getBoundingClientRect(); if(r.top <= y && r.bottom > y){ found = +lines[i].getAttribute("data-idx"); break; } if(r.top > y) break; }
+    savePlace(cur.kind, cur.id, found);
+  }
+}
+window.addEventListener("pagehide", function(){ lsSet("place", place); });
+
+/* ---------- open / navigate ---------- */
+function resetStream(kind, id, line){
+  sections = []; streamEl.textContent = "";
+  streamEl.appendChild(topSentinel); streamEl.appendChild(botSentinel);
+  io.observe(topSentinel); io.observe(botSentinel);
+  world = kind;
+  return ensureSection(kind, id, "append", line != null ? line : 0).then(function(entry){
+    var n = nextId(kind, id); if(n != null) ensureSection(kind, n, "append");
+    var p = prevId(kind, id); if(p != null) ensureSection(kind, p, "prepend");
+    onSettle();
+    return entry;
+  });
+}
+function openAng(ang, line){ closeSheets(); return resetStream("ang", Math.max(1, Math.min(1430, ang)), line || 0); }
+function openBani(id, line){ closeSheets(); return resetStream("bani", id, line || 0); }
+
+/* ---------- sheets ---------- */
+var backdrop = $("backdrop");
+function openSheet(id){
+  closeSheets(true);
+  backdrop.classList.add("on"); $(id).classList.add("on");
+}
+function closeSheets(keepBackdrop){
+  Array.prototype.forEach.call(document.querySelectorAll(".sheet"), function(s){ s.classList.remove("on"); });
+  if(!keepBackdrop) backdrop.classList.remove("on");
+}
+backdrop.addEventListener("click", function(){ closeSheets(); });
+$("libBtn").addEventListener("click", function(){ openSheet("libSheet"); });
+$("pill").addEventListener("click", function(){ if(world === "ang"){ $("angInput").value = ""; openSheet("jumpSheet"); setTimeout(function(){ $("angInput").focus(); }, 250); } });
+$("sggsRow").addEventListener("click", function(){ openSheet("jumpSheet"); });
+$("angGo").addEventListener("click", function(){
+  var v = parseInt($("angInput").value, 10);
+  if(v >= 1 && v <= 1430) openAng(v, 0); else toast("Ang must be 1 – 1430");
+});
+$("angInput").addEventListener("keydown", function(e){ if(e.key === "Enter") $("angGo").click(); });
+$("apprBtn").addEventListener("click", function(){ appr = (document.documentElement.getAttribute("data-appr") === "night") ? "day" : "night"; applyAppr(); });
+Array.prototype.forEach.call(document.querySelectorAll("#apprSeg button"), function(b){
+  b.addEventListener("click", function(){ appr = b.getAttribute("data-a"); applyAppr(); });
+});
+Array.prototype.forEach.call(document.querySelectorAll("#layoutSeg button"), function(b){
+  b.addEventListener("click", function(){ layout = b.getAttribute("data-l"); applyLayout(); });
+});
+function fsStep(d){ fsIdx = Math.max(0, Math.min(FS_STEPS.length - 1, fsIdx + d)); applyFs(); }
+$("fsUp").addEventListener("click", function(){ fsStep(1); }); $("fsDown").addEventListener("click", function(){ fsStep(-1); });
+$("fsUp2").addEventListener("click", function(){ fsStep(1); }); $("fsDown2").addEventListener("click", function(){ fsStep(-1); });
+$("layoutBtn").addEventListener("click", function(){ layout = layout === "lines" ? "para" : "lines"; applyLayout(); });
+$("prevBtn").addEventListener("click", function(){
+  var cur = currentSectionEntry(); if(!cur) return;
+  var p = prevId(cur.kind, cur.id); if(p == null) return;
+  var ix = sectionIndex(keyOf(cur.kind, p));
+  if(ix >= 0) scrollToLine(sections[ix], 0); else resetStream(cur.kind, p, 0);
+});
+$("nextBtn").addEventListener("click", function(){
+  var cur = currentSectionEntry(); if(!cur) return;
+  var n = nextId(cur.kind, cur.id); if(n == null) return;
+  var ix = sectionIndex(keyOf(cur.kind, n));
+  if(ix >= 0) scrollToLine(sections[ix], 0); else resetStream(cur.kind, n, 0);
+});
+var baniList = $("baniList");
+BANIS.forEach(function(b){
+  var btn = document.createElement("button"); btn.className = "rowitem";
+  btn.innerHTML = ""; btn.textContent = b.name;
+  var en = document.createElement("span"); en.className = "en"; en.textContent = b.id === "tav" ? "Tav Prasad Savaiye" : b.name === "ਕੀਰਤਨ ਸੋਹਿਲਾ" ? "Kirtan Sohila" : "";
+  btn.addEventListener("click", function(){ openBani(b.id, 0); });
+  baniList.appendChild(btn);
+});
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("on");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+}
+
+/* ---------- search (vendored matcher; index served from the Pankti Search site) ---------- */
+var sVocab = null, sManifest = null, sTrigrams = null, sMatcher = null;
+var sPanktis = [], sRanges = [], sLoaded = {}, sPromises = {};
+function buildRanges(){
+  var next = 0; sRanges = [];
+  sManifest.shards.forEach(function(sh){ sRanges.push({file: sh.file, fromId: next, toId: next + sh.panktis - 1}); next += sh.panktis; });
+}
+function shardForId(id){ for(var i = 0; i < sRanges.length; i++) if(id >= sRanges[i].fromId && id <= sRanges[i].toId) return sRanges[i]; return null; }
+function loadShard(file){
+  if(sLoaded[file]) return Promise.resolve();
+  if(!sPromises[file]) sPromises[file] = fetchJSON(SEARCH_DATA + file).then(function(rows){
+    rows.forEach(function(r){ sPanktis[r.id] = r; }); sLoaded[file] = true;
+  });
+  return sPromises[file];
+}
+function searchReady(){
+  if(sMatcher) return Promise.resolve();
+  return Promise.all([
+    fetchJSON(SEARCH_DATA + "manifest.json"), fetchJSON(SEARCH_DATA + "vocab.json"),
+    fetchJSON(SEARCH_DATA + "trigrams.json").catch(function(){ return null; })
+  ]).then(function(res){
+    sManifest = res[0]; sVocab = res[1]; sTrigrams = res[2];
+    buildRanges();
+    sMatcher = new window.PanktiMatcher.Matcher(sVocab, sPanktis, sTrigrams);
+  });
+}
+function groupResults(raw){
+  var byText = {}, order = [];
+  raw.forEach(function(r){
+    var rec = sPanktis[r.id]; if(!rec) return;
+    var k = rec.t;
+    if(!byText[k]){ byText[k] = {text: rec.t, score: r.score || 0, locs: []}; order.push(byText[k]); }
+    if(r.score > byText[k].score) byText[k].score = r.score;
+    byText[k].locs.push(rec);
+  });
+  return order;
+}
+function runSearch(text){
+  text = (text || "").trim(); if(!text) return;
+  var st = $("searchStatus"), res = $("results");
+  st.textContent = "Loading search index…"; res.textContent = "";
+  searchReady().then(function(){
+    st.textContent = "Searching…";
+    var heard = window.PanktiMatcher.foldHeard(text);
+    var cand = [];
+    try { cand = sMatcher.candidates(heard); } catch(e){}
+    var files = {}, list = [];
+    cand.forEach(function(id){ var sh = shardForId(id); if(sh && !files[sh.file]){ files[sh.file] = true; list.push(sh.file); } });
+    return Promise.all(list.map(loadShard)).then(function(){
+      var raw = sMatcher.search(text, 30).filter(function(r){ return sPanktis[r.id]; });
+      var groups = groupResults(raw);
+      var strong = groups.filter(function(g){ return g.score >= 0.50; });
+      var show = strong.length ? strong : groups.slice(0, 5);
+      st.textContent = groups.length ? (strong.length ? groups.length + " matches" : "Low confidence — best guesses:") : "No matches found";
+      res.textContent = "";
+      show.slice(0, 30).forEach(function(g){
+        var div = document.createElement("div"); div.className = "res";
+        var rt = document.createElement("div"); rt.className = "rt"; renderLineText(rt, g.text); div.appendChild(rt);
+        var rl = document.createElement("div"); rl.className = "rl";
+        rl.textContent = g.locs.map(function(rec){
+          return rec.a != null ? "ਅੰਗ " + gnum(rec.a) : (rec.pa || BANI_BY_ID[rec.b].name);
+        }).join(" · ");
+        div.appendChild(rl);
+        div.addEventListener("click", function(){
+          var rec = g.locs[0];
+          closeSheets();
+          if(rec.a != null) openAng(rec.a, rec.l); else openBani(rec.b, rec.l);
+        });
+        res.appendChild(div);
+      });
+    });
+  }).catch(function(e){ st.textContent = "Search could not load — check your connection."; });
+}
+var searchTimer = null;
+$("searchInput").addEventListener("input", function(){
+  if(searchTimer) clearTimeout(searchTimer);
+  var v = $("searchInput").value;
+  searchTimer = setTimeout(function(){ runSearch(v); }, 450);
+});
+$("searchInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ if(searchTimer) clearTimeout(searchTimer); runSearch($("searchInput").value); } });
+$("searchBtn").addEventListener("click", function(){
+  openSheet("searchSheet");
+  if("webkitSpeechRecognition" in window || "SpeechRecognition" in window) $("micBtn").style.display = "block";
+  setTimeout(function(){ $("searchInput").focus(); }, 250);
+  searchReady().catch(function(){});
+});
+$("micBtn").addEventListener("click", function(){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition; if(!SR) return;
+  var rec = new SR(); rec.lang = "pa-IN"; rec.interimResults = false;
+  $("searchStatus").textContent = "Listening… recite the pankti";
+  rec.onresult = function(ev){ var t = ev.results[0][0].transcript; $("searchInput").value = t; runSearch(t); };
+  rec.onerror = function(){ $("searchStatus").textContent = "Voice not available here — type instead."; };
+  try { rec.start(); } catch(e){}
+});
+
+/* ---------- boot ---------- */
+applyFs(); applyAppr(); document.body.setAttribute("data-layout", layout);
+$("layoutBtn").textContent = layout === "lines" ? "Lines" : "Para";
+Array.prototype.forEach.call(document.querySelectorAll("#layoutSeg button"), function(b){ b.classList.toggle("sel", b.getAttribute("data-l") === layout); });
+(function boot(){
+  var q = new URLSearchParams(location.search);
+  var qa = q.get("ang"), qb = q.get("bani"), ql = parseInt(q.get("line") || "0", 10) || 0;
+  var start;
+  if(qb && BANI_BY_ID[qb]) start = resetStream("bani", qb, ql);
+  else if(qa) start = resetStream("ang", Math.max(1, Math.min(1430, +qa)), ql);
+  else if(place.kind === "bani" && BANI_BY_ID[place.id]) start = resetStream("bani", place.id, place.line || 0);
+  else start = resetStream("ang", Math.max(1, Math.min(1430, +place.id || 1)), place.line || 0);
+  start.then(function(){ if(qa || qb) history.replaceState(null, "", location.pathname); });
+})();
+</script>
+</body>
+</html>
