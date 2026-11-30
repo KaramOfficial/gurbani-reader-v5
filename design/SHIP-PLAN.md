@@ -127,3 +127,19 @@ designed together.*
 
 *Deferred, unchanged: the §4.5 escrow (second-host mirror of Bani audio
 + timing corpus) — custody work, scheduled after the build settles.*
+
+---
+
+## Owner rulings, 2026-11-30 ~06:47 EST (quick-build loop closed)
+
+- The quick-build/test-patch loop is CLOSED. The phased build from
+  this plan is the only path: design first, gate green, then ship —
+  no issue-finding on the owner's phone afterwards.
+- Search component: the PANKTI SEARCH PROJECT's own app (vendored
+  whole, per §10.5's vendoring rule) — not a rewrite, not the old
+  Reader's re-implementation. Its deep-link landing contract
+  (?ang=&line= / ?bani=&line=, 0-based line) is the landing contract.
+- UI: the original Reader's UI (its CSS + chrome) is the visual
+  design of record for every phase.
+- The live v5 link keeps the interim build until a phase's gate is
+  green; phases build on a branch and merge only at gate-green.
