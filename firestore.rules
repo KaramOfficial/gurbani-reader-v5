@@ -1,22 +1,31 @@
-// firestore.rules — deployed Firestore security rules for project `nitnem-tracker`
-// (shared by the Gurbani Reader and the Nitnem Tracker — both apps' data lives
-// under progress/{uid}, so this one file governs the whole stack).
+// firestore.rules — Firestore security rules for project `nitnem-tracker`
+// (shared by the Gurbani Reader and the Nitnem Tracker — the Reader's
+// data lives under progress/{uid} and presence/{uid}/devices/{cid};
+// this one file governs the whole stack).
 //
-// SOURCE OF TRUTH: this file is the committed copy of the rules as deployed.
-// Pulled verbatim from the Firebase console on 2026-11-29 (console version
-// dated Nov 25, 2026) for the row-98 rules audit — see
-// design/STATE.md and the RULES-AUDIT completion record.
-// Updated 2026-11-30: the /presence/{uid} grant (the design's separate
-// presence document, §2.3) was added in the console, published, read back
-// verbatim from the deployed rules, and this file updated to match in the
-// same change, so this file never drifts from what is live.
+// SOURCE OF TRUTH + DEPLOYMENT STATE: this file is the committed source
+// text of the DECIDED posture (DESIGN-FINAL §2 rules posture, row 98;
+// test_rules.py proves this text). Deployment state differs by grant:
+//   * /progress/{uid} — deployed (console; pulled verbatim and verified
+//     2026-11-29/30 for the row-98 audit — see design/STATE.md).
+//   * /presence/{uid}/devices/{cid} — the DECIDED shape (agent decision
+//     A6, 2026-11-30: one presence document per device, TTL-reaped),
+//     deployment PENDING THE SHIP: the parent performs this console
+//     step at ship time. The console currently carries the earlier
+//     single-document /presence/{uid} grant (added 2026-11-30), which
+//     does NOT cover the devices subcollection — until the ship step
+//     lands, this file leads the console for presence by design, and
+//     must not be read as the live console state for presence.
+// The Firestore TTL policy that reaps expired presence device documents
+// (on the `exp` field of the devices collection) is likewise a
+// ship-time console step, performed with the rules deployment.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /progress/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
-    match /presence/{uid} {
+    match /presence/{uid}/devices/{cid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }

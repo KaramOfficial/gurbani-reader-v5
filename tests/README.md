@@ -4,7 +4,8 @@ This folder is the proving corpus for `design/DESIGN-FINAL.md` §8 (the
 canonical matrix, rows 1–88 for the floor release). A matrix row whose
 test is not in this folder counts as a blank cell (C9). The gate is:
 **every suite below green, or formally quarantined in
-`design/STATE.md` per §12 with count + reason.** At the floor release
+`design/STATE.md` per §12 with count + reason.** The owner's gate rule
+(2026-11-30), in his words: "I don't want false positives anymore." At the floor release
 (token `2026-11-29-v4.0`) the quarantine count is **0**.
 
 ## Harness contract
