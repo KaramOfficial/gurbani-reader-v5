@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Gurbani Reader" />
-<!-- reader-build:v5.5 -->
+<!-- reader-build:v5.5.1 -->
 <title>Gurbani Reader</title>
 <script>try{ var ap = localStorage.getItem("gr5-appr"); if(ap){ ap = JSON.parse(ap); if(ap === "night" || ap === "day") document.documentElement.classList.add(ap); } }catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -981,293 +981,26 @@
     .quick{flex-direction:row;align-items:center}
   }
 
-  /* ---------- V5.2 quick-build supplement ---------- */
-  main{padding-top:calc(112px + env(safe-area-inset-top));padding-bottom:120px}
+  /* ---------- V5-engine supplement: rules for V5-only hooks
+     (stream sentinels/spacers, section heads, library rows, toast,
+     update bar, focus flash) — everything else above is the original
+     Reader's stylesheet, copied verbatim ---------- */
   .sentinel{height:1px}
-  .spacer{display:flex;align-items:center;justify-content:center;color:var(--muted);font-family:"Noto Serif Gurmukhi",serif;font-size:15px}
+  .spacer{flex:1}
   .sec-head{font-family:"Noto Serif Gurmukhi",serif;text-align:center;color:var(--accent-strong);font-weight:700;font-size:19px;margin:30px 0 14px}
-  .ang-unit{opacity:1;transform:translate(-50%,0);pointer-events:auto;top:calc(116px + env(safe-area-inset-top))}
-  .ang-unit button{pointer-events:auto}
   .lib-item{display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:12px 13px;border:1px solid var(--hairline);border-radius:14px;background:var(--bg);margin-top:8px;font-family:"Noto Serif Gurmukhi",serif;font-size:16.5px;color:var(--ink);cursor:pointer}
   .lib-item:active{background:var(--accent-soft)}
   .lib-label{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 2px 2px}
-  .search-hit{text-align:left;width:100%;cursor:pointer}
+  .chip-btn{background:var(--accent-soft);color:var(--accent-strong);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer}
+  #layoutSeg{display:grid;grid-template-columns:1fr 1fr;border-radius:16px}
+  #layoutSeg button{padding:8px 9px}
+  .w.pw{background:var(--accent-soft);border-radius:6px}
   .line.focus-flash{animation:focusFlash 1.8s ease-out}
   @keyframes focusFlash{0%{background:var(--accent-soft)}100%{background:var(--line-hl)}}
   #toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:90;max-width:88vw;text-align:center}
   #toast.on{opacity:1;transform:translate(-50%,0)}
-
-:root.night .seg button.active,
-  :root.night .retry-btn,
-  :root.night .play-btn{color:#0b0906}
-/* ---------- bottom audio bar ---------- */
-  .player{
-    position:fixed;left:0;right:0;bottom:0;z-index:40;
-    display:flex;justify-content:center;
-    padding:0 12px calc(10px + env(safe-area-inset-bottom));
-    transition:transform .34s cubic-bezier(.4,0,.2,1), opacity .3s;
-    pointer-events:none;
-  }
-body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
-.player-in{
-    pointer-events:auto;
-    width:100%;max-width:680px;
-    background:var(--bar-bg);
-    -webkit-backdrop-filter:blur(16px) saturate(1.4);
-    backdrop-filter:blur(16px) saturate(1.4);
-    border:1px solid var(--hairline);
-    border-radius:18px;
-    box-shadow:var(--shadow);
-    padding:7px 14px 8px;
-  }
-@media (min-width:761px){ .player-in{max-width:700px} }
-@media (min-width:1024px){ .player-in{max-width:800px} }
-@media (min-width:1600px){ .player-in{max-width:840px} }
-.seek-row{display:flex;align-items:center;gap:10px}
-.time{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:38px;text-align:center}
-.ctrl-row{display:flex;align-items:center;gap:2px;margin-top:2px}
-@media (max-width:560px){
-    .now-playing{text-align:left;padding-left:12px}
-  }
-.now-playing{
-    flex:1;min-width:0;text-align:center;
-    font-family:"Noto Sans Gurmukhi",sans-serif;font-size:14.5px;font-weight:600;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;
-  }
-.now-playing small{display:block;font-family:-apple-system,sans-serif;font-size:10.5px;color:var(--muted);font-weight:500;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* on phones the title yields (it is already in the top bar) but the
-     hint line stays: it is the only place the app teaches its core
-     gesture — double-tap a word to play from there. The control row is
-     too crowded to fit it beside the buttons, so on phones it takes
-     its own full-width line under them (main's bottom padding absorbs
-     the extra height) */
-  @media (max-width:560px){
-    .now-playing .np-title{display:none}
-    .ctrl-row{flex-wrap:wrap}
-    .now-playing{flex:1 0 100%;order:5;text-align:center;padding-top:2px}
-    .now-playing small{white-space:normal}
-  }
-.skip-btn{
-    width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;
-  }
-.skip-btn:active{background:var(--accent-soft)}
-.skip-btn.auto-btn{padding:0;border-radius:50%;display:grid;place-items:center;flex:none;margin-left:auto}
-.auto-btn svg{width:20px;height:20px;flex:none}
-/* the follow toggle speaks the row's own language (Cook F1,
-     owner Nov 26): on = the soft fill every other button shows
-     while pressed, with the deep-gold icon — no ring, no
-     one-off size */
-  .auto-btn.active{background:var(--accent-soft);color:var(--accent-strong)}
-/* shabad skip: roomier layouts only — the small portrait
-     player never carries them */
-  .sec-btn{display:none}
-@media (min-width:761px){ .sec-btn{display:grid} }
-@media (orientation:landscape) and (max-height:500px){ .sec-btn{display:grid} }
-.skip-btn svg{width:23px;height:23px}
-.play-btn{
-    width:47px;height:47px;flex:none;border-radius:50%;
-    background:var(--accent);color:#fff;display:grid;place-items:center;
-    box-shadow:0 3px 10px rgba(120,70,0,.30);
-  }
-.play-btn:active{transform:scale(.95)}
-.play-btn svg{width:21px;height:21px}
-@media (prefers-color-scheme: dark){.play-btn{color:#1c1406}}
-.speed-wrap{flex:none;display:flex;align-items:center;margin-right:auto}
-.speed-wrap select{
-    -webkit-appearance:none;appearance:none;
-    border:0;background:transparent;
-    padding:10px 4px;font-size:13.5px;font-weight:700;min-height:40px;color:var(--ink);
-    text-align:center;cursor:pointer;
-  }
-/* the slim player on small portrait (Cook V1, owner Nov 26):
-     tighter seek row, 40px buttons with airier gaps, the hint
-     held to one line — the card gives its height back to the
-     text. Placed after the base player rules so it wins. */
-  @media (max-width:560px){
-    .player-in{padding:6px 12px 6px}
-    .seek-row{gap:8px}
-    .time{font-size:10.5px;min-width:32px}
-    input[type="range"]{height:20px}
-    .ctrl-row{gap:4px}
-    .play-btn{width:44px;height:44px}
-    .skip-btn{width:40px;height:40px}
-    .now-playing small{white-space:nowrap;font-size:10px}
-  }
-/* very small phones: tighten the gaps so the whole transport
-     still holds one row (the follow toggle must not wrap) */
-  @media (max-width:380px){
-    .player-in{padding:6px 10px}
-    .ctrl-row{gap:2px}
-  }
-/* ---------- landscape phones: chrome collapses to two slim rows ----------
-     A landscape phone is only ~360-410px tall; the portrait chrome (a
-     two-row top bar + a two-row player, ~204px) would eat over half the
-     screen and hide the Bani. So in landscape the top bar becomes ONE
-     row (mark + title + pager inline, subtitle yields) and the player
-     becomes ONE row (seek and controls side by side — landscape has the
-     width for it). Same controls, same order, same behaviour; only the
-     shape changes. Scoped to short viewports so tablets keep the
-     portrait layout. */
-  @media (orientation: landscape) and (max-height: 500px){
-    .topbar{display:flex;align-items:center}
-    .topbar-in{flex:0 1 auto;padding:5px 4px 5px 10px}
-    .brand{gap:7px;flex:0 0 auto}
-    .brand .ik{width:30px;height:30px;font-size:16px}
-    .brand h1{display:none}
-    .brand p{display:none}
-    .now-playing{display:none}
-    .topbar .tbtn,.pager .tbtn{min-width:44px;min-height:44px}
-    .ctrl-row button{min-width:44px;min-height:44px}
-    .pager{flex:1 1 auto;max-width:none;border-top:0;padding:5px 10px 5px 0;align-self:center}
-    .pager-btn{width:34px;height:34px;min-height:34px}
-    .pager-cur{min-height:30px}
-    main{padding-top:calc(62px + env(safe-area-inset-top));padding-bottom:118px}
-    .book-head{padding:16px 0 6px}
-    .player{padding:0 10px calc(6px + env(safe-area-inset-bottom))}
-    .player-in{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:14px}
-    .seek-row{flex:1 1 auto;min-width:0}
-    .ctrl-row{flex:0 0 auto;margin-top:0}
-    .play-btn{width:40px;height:40px}
-    .skip-btn{width:38px;height:38px}
-    .skip-btn.auto-btn{width:38px;height:38px}
-    .speed-wrap{height:33px}
-    .speed-wrap select{min-height:33px}
-    .quick{bottom:calc(8px + env(safe-area-inset-bottom))}
-  }
-.skip-btn:disabled{opacity:.28;cursor:default}
-.skip-btn:disabled:active{background:transparent}
-/* ============ LANDSCAPE: CONTROLS ON THE SIDES (owner, Nov 25) ============
-     Portrait keeps the top/bottom chrome at every size. In landscape
-     the reader and the audio bar stay CENTRED on the window, the
-     Recenter trio sits at the bottom centre where it always was,
-     and the chrome that belongs on a side lives in the empty RIGHT
-     side space \u2014 so the left side stays free for whatever comes
-     next (meanings, notes). The language is the phone landscape's,
-     the one the owner picked as the best of the set: a slim icon
-     rail down the right edge carrying navigation and reading
-     controls only, the Menu growing out of it as one compact unit,
-     the Ang pill travelling top centre with its own switchers.
-     Functional and minimal. Same controls, same behaviour; only
-     the arrangement is designed for the shape. */
-  @media (orientation:landscape) and (min-width:1024px) and (min-height:501px){
-    /* the desktop speaks the phone landscape's language: a slim
-       ICON RAIL down the right edge \u2014 \u0a74, Search, Library,
-       Menu, text size, Appearance, fullscreen \u2014 functional and
-       minimal, and it slides away
-       with the bars like the phone's */
-    .topbar{left:auto;right:0;top:0;bottom:0;width:60px;border-bottom:0;border-left:1px solid var(--hairline);padding-top:0;display:flex;flex-direction:column;background:var(--bg)}
-    body.bars-hidden .topbar{transform:translateX(110%)}
-    .topbar-in{flex:none;flex-direction:column;gap:8px;padding:12px 0 4px;align-items:center;max-width:none;width:60px;overflow:hidden}
-    .brand{flex:none}
-    .brand > div:not(.ik){display:none}
-    /* no Ang number in the strip — the Ang lives in the pill,
-       top centre, and nowhere else */
-    .pager{display:none}
-    /* the strip carries navigation and reading controls only \u2014
-       everything already in the audio bar stays in the audio bar */
-    .rail-x{display:grid}
-    .rail-sep{display:block;width:26px;height:1px;background:var(--hairline);margin:3px 0;flex:none}
-    .brand{order:0}
-    #searchBtn{order:1}
-    #railLibrary{order:2}
-    #libraryBtn{order:3}
-    .rail-sep.s1{order:4}
-    #railFontDown{order:5}
-    #railFontUp{order:6}
-    .rail-font{font:600 13px/1 "Inter",sans-serif}
-    #appBtn{order:7}
-    #fsBtn{order:8}
-    /* the pager's chevrons live with the Ang pill now, top centre */
-    #prevBtn,#nextBtn{display:none}
-    .ang-pill-btn{display:grid}
-    /* the reader and the audio bar stay CENTRED on the window;
-       the panel floats in the right margin, over the margin \u2014
-       and the Recenter trio is back at the bottom centre, where
-       it always was (its landscape override is simply gone) */
-    main{padding-top:14px}
-    .player{left:0;right:0;top:auto;bottom:0;width:auto;padding:0 12px calc(10px + env(safe-area-inset-bottom));transform:none}
-    .player-in{max-width:800px}
-    /* the quick cluster stands just left of the rail, on the
-       phone's own show/hide cycle */
-    .quick{right:76px;bottom:118px}
-    /* the Menu/Search panel grows OUT of the rail \u2014 one unit
-       with it \u2014 and inside it is the compact cut of the menu:
-       small headings, tight rows, controls full-width under their
-       labels, nothing oversized */
-    .sheet{left:auto;right:68px;top:12px;bottom:auto;width:280px;height:auto;max-height:min(520px,calc(100dvh - 24px));padding:0;transform:translateX(12px);opacity:0;pointer-events:none;border:1px solid var(--hairline);border-radius:18px;box-shadow:var(--shadow);transition:transform .3s cubic-bezier(.32,.72,.24,1),opacity .26s}
-    .sheet.open{transform:none;opacity:1;pointer-events:auto}
-    .sheet-in{max-width:none;padding:16px 16px 12px}
-    .sheet-head{margin-bottom:0}
-    .sheet-head h2{font-size:15px}
-    .sheet-close{width:30px;height:30px}
-    .sheet h3{margin:14px 0 2px;font-size:10.5px}
-    .menu-row{flex-wrap:wrap;padding:7px 0;row-gap:7px}
-    .menu-row .seg{flex:1 1 100%;order:3}
-    .menu-row .seg button{flex:1}
-    .menu-row .ang-go{flex:1 1 100%;order:3;text-align:center}
-    .menu-row #syncBtn{flex:1 1 100% !important}
-    .menu-label{font-size:13.5px}
-    .menu-note{font-size:11.5px;max-width:none}
-    .menu-navrow{margin-top:10px;padding:9px 11px;border-radius:12px}
-    .scrim.open{opacity:0;pointer-events:none}
-  }
-/* C5: mid-tier landscape (small laptop / large tablet, taller
-     than a phone) matched NEITHER rail block and fell back to
-     portrait chrome in a landscape window. It gets the desktop's
-     side language at its own measure: right rail, no pager, the
-     Ang pill carries the switchers. */
-  @media (orientation:landscape) and (min-width:761px) and (max-width:1023px) and (min-height:501px){
-    .topbar{left:auto;right:0;top:0;bottom:0;width:56px;border-bottom:0;border-left:1px solid var(--hairline);padding-top:0;display:flex;flex-direction:column;background:var(--bg)}
-    body.bars-hidden .topbar{transform:translateX(110%)}
-    .topbar-in{flex:none;flex-direction:column;gap:8px;padding:12px 0 4px;align-items:center;max-width:none;width:56px;overflow:hidden}
-    .brand{flex:none}
-    .brand > div:not(.ik){display:none}
-    .pager{display:none}
-    .rail-x{display:grid}
-    .rail-sep{display:block;width:26px;height:1px;background:var(--hairline);margin:3px 0;flex:none}
-    #prevBtn,#nextBtn{display:none}
-    .ang-pill-btn{display:grid}
-    main{max-width:700px;padding-top:14px}
-    .player{left:0;right:0;top:auto;bottom:0;width:auto;padding:0 12px calc(10px + env(safe-area-inset-bottom));transform:none}
-    .player-in{max-width:700px}
-    .quick{right:72px;bottom:118px}
-  }
-@media (orientation:landscape) and (min-width:1600px){
-    .player-in{max-width:840px}
-    .topbar{width:68px}
-    .topbar-in{width:68px}
-    .topbar .fbtn{width:42px;height:42px}
-    .sheet{width:320px;right:76px}
-    .quick{right:84px}
-  }
-/* phone landscape: the top bar compacts into a slim icon rail on
-     the left; the one-row player stays at the bottom, clear of it */
-  @media (orientation:landscape) and (max-height:500px){
-    .topbar{left:0;right:auto;top:0;bottom:0;width:60px;border-bottom:0;border-right:1px solid var(--hairline);padding-top:0;display:flex;flex-direction:column;background:var(--bg)}
-    body.bars-hidden .topbar{transform:translateX(-110%)}
-    .topbar-in{flex:none;flex-direction:column;gap:8px;padding:10px 0 4px;align-items:center;max-width:none}
-    .brand{flex:none}
-    .pager{display:none}
-    /* with no switcher in the side bar, the pill carries its
-       chevrons here too — it is the Ang switcher in this layout */
-    .ang-pill-btn{display:grid}
-    main{padding-left:60px;padding-top:10px}
-    .player{left:60px}
-    .float-pair{left:calc(50% + 30px)}
-    .ang-unit{left:calc(50% + 30px)}
-    /* the quick cluster is eight buttons: as a right-side column it
-       stands ~424px tall — taller than a landscape phone — and its
-       top buttons leave the screen (owner, Nov 28). Here it lies
-       along the bottom as one row instead; it only ever shows while
-       the bars (the player included) are hidden, so the bottom edge
-       is free, and right-anchored it stays clear of the left rail */
-    .quick{flex-direction:row;align-items:center}
-  }
-  .w.pw{background:var(--accent-soft);border-radius:6px}
-  main{padding-bottom:190px}
   #updateBar{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:95;background:var(--accent-strong,#7a4d00);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-size:14.5px;font-weight:600;box-shadow:0 6px 22px rgba(0,0,0,.28);cursor:pointer}
-  .chip-btn{background:var(--accent-soft);color:var(--accent-strong);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer}
-  .menu-note{font-size:12.5px;color:var(--ink-2);padding:2px 2px 6px}
+  .ang-unit button{pointer-events:auto}
 </style>
 </head>
 <body>
@@ -1281,10 +1014,15 @@ body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
       </div>
     </div>
     <button class="fbtn" id="searchBtn" aria-label="Search a pankti" title="Search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16.7 16.7"/></svg></button>
+    <button class="fbtn" id="fsBtn" aria-label="Full screen" title="Full screen"><svg id="fsExpand" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg><svg id="fsCompress" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg></button>
     <button class="fbtn" id="appBtn" aria-label="Appearance" title="Appearance"><svg id="appIcoDay" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg id="appIcoAuto" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="9"/></svg><svg id="appIcoNight" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
     <button class="fbtn" id="libraryBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu" title="Menu">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
     </button>
+    <button class="fbtn rail-x" id="railLibrary" aria-label="Library" title="Library"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button>
+    <span class="rail-sep s1" aria-hidden="true"></span>
+    <button class="fbtn rail-x rail-font" id="railFontDown" aria-label="Smaller text" title="Smaller text">A−</button>
+    <button class="fbtn rail-x rail-font" id="railFontUp" aria-label="Larger text" title="Larger text">A+</button>
   </div>
   <div class="pager" id="pager">
     <button class="tbtn pager-btn" id="prevBtn" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
@@ -1305,7 +1043,7 @@ body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
 <section class="sheet" id="sheet" aria-label="Choose what to read">
   <div class="sheet-in">
     <div class="sheet-head">
-      <h2>Choose what to read</h2>
+      <h2 id="sheetTitle">Menu</h2>
       <button class="sheet-close" id="sheetClose" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
     </div>
     <div class="lib-label">ਨਿਤਨੇਮ</div>
@@ -1382,7 +1120,7 @@ body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
           <option value="2">2×</option>
         </select>
       </div>
-      <button class="skip-btn sec-btn" id="prevSec" aria-label="Previous line" title="Previous line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18.5 6 10.5 12l8 6"/></svg></button>
+      <button class="skip-btn sec-btn" id="prevSec" aria-label="Previous shabad" title="Previous shabad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14"/><path d="M18.5 6 10.5 12l8 6"/></svg></button>
       <button class="skip-btn" id="back5" aria-label="Back 5 seconds">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><text x="12" y="16.5" text-anchor="middle" font-size="8.5" fill="currentColor" stroke="none" font-weight="700">5</text></svg>
       </button>
@@ -1393,7 +1131,7 @@ body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
       <button class="skip-btn" id="fwd5" aria-label="Forward 5 seconds">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/><text x="12" y="16.5" text-anchor="middle" font-size="8.5" fill="currentColor" stroke="none" font-weight="700">5</text></svg>
       </button>
-      <button class="skip-btn sec-btn" id="nextSec" aria-label="Next line" title="Next line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M5.5 6l8 6-8 6"/></svg></button>
+      <button class="skip-btn sec-btn" id="nextSec" aria-label="Next shabad" title="Next shabad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14"/><path d="M5.5 6l8 6-8 6"/></svg></button>
       <button class="skip-btn auto-btn active" id="autoScrollBtn" aria-label="Auto-scroll with audio" aria-pressed="true" title="Auto-scroll — follow the audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16"/><path d="M4 10h13"/><path d="m8.5 15.5 3.5 3.5 3.5-3.5"/></svg></button>
       <div class="now-playing" id="nowPlaying"><span class="np-title">—</span><small>Double-tap a word to listen from there</small></div>
     </div>
@@ -1403,9 +1141,9 @@ body.bars-hidden .player{transform:translateY(calc(100% + 14px));opacity:.4}
 <audio id="audio" preload="metadata" style="display:none"></audio>
 
 <div class="float-pair" id="floatPair">
-  <button class="recenter fp-ico" id="jumpUndo" aria-label="Previous place">&#8617;</button>
+  <button class="recenter fp-ico jump-ico" id="jumpUndo" aria-label="Undo jump — go back to where you were listening" title="Undo jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/></svg></button>
   <button class="recenter" id="recenterBtn" aria-label="Back to your place"></button>
-  <button class="recenter fp-ico" id="jumpRedo" aria-label="Next place">&#8618;</button>
+  <button class="recenter fp-ico jump-ico" id="jumpRedo" aria-label="Redo jump" title="Redo jump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0 0 14h3"/></svg></button>
 </div>
 
 <div id="toast" role="status"></div>
@@ -2573,7 +2311,7 @@ mcPaint();
 
 
 /* ---------- build identity + service worker (design §10.1/§10.2, §4.1) ---------- */
-var BUILD = "v5.5";
+var BUILD = "v5.5.1";
 function extractBuildToken(text){
   if(!text) return null;
   var m = /reader-build:([a-z0-9.\-]+)/.exec(text) || /BUILD\s*=\s*"([a-z0-9.\-]+)"/.exec(text);
@@ -2853,6 +2591,33 @@ applyFs(); applyAppr(); applyLayout();
   landTo(state.head.kind, state.head.id, state.head.l);
 })();
 
+
+/* UI direct-lift wiring: the original Reader's fullscreen button +
+   landscape rail buttons, lifted with their markup. Rail buttons
+   drive the same V5 actions as their sheet/topbar counterparts. */
+(function(){
+  var fsBtn = $("fsBtn");
+  function paintFsBtn(){
+    if(!fsBtn) return;
+    var on = !!document.fullscreenElement;
+    fsBtn.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
+    fsBtn.title = on ? "Exit full screen" : "Full screen";
+    var ex = $("fsExpand"), cp = $("fsCompress");
+    if(ex) ex.style.display = on ? "none" : "";
+    if(cp) cp.style.display = on ? "" : "none";
+  }
+  if(fsBtn){
+    fsBtn.addEventListener("click", function(){
+      if(document.fullscreenElement){ document.exitFullscreen().catch(function(){}); }
+      else if(document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen().catch(function(){}); }
+    });
+    document.addEventListener("fullscreenchange", paintFsBtn);
+    paintFsBtn();
+  }
+  var rl = $("railLibrary"); if(rl) rl.addEventListener("click", function(){ $("libraryBtn").click(); });
+  var rd = $("railFontDown"); if(rd) rd.addEventListener("click", function(){ $("fontDown").click(); });
+  var ru = $("railFontUp"); if(ru) ru.addEventListener("click", function(){ $("fontUp").click(); });
+})();
 </script>
 </body>
 </html>
